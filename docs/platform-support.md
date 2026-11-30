@@ -9,8 +9,8 @@ exists but has not been run on that platform.
 |---|---|
 | bash 4+ | Supported (tested on Linux) |
 | bash 3.2 (macOS default) | Logging, `copy`, `move` and `confirm` were fixed for 3.2. Other modules are not checked. Untested on macOS |
-| BusyBox ash (Alpine default) | Logging, colors, loading indicators and `monitor`. Other modules are skipped and the loader prints a message. Install bash with `apk add bash` for the rest |
-| zsh | Same subset as ash. `monitor` and the loading indicators have zsh versions; logging uses the ash version |
+| BusyBox ash (Alpine default) | Logging, colors, loading indicators, `monitor`, and the package functions (`install`, `update`, `uninstall`, `clean`), so `install bash` works on a fresh Alpine. Other modules are skipped and the loader prints a message |
+| zsh | Same subset as ash. `monitor` and the loading indicators have zsh versions; logging and packaging use the ash/POSIX versions |
 
 `monitor` and the loading indicators have a bash, zsh and ash implementation, and
 were tested in all three under a pseudo-terminal (`busybox ash` 1.36, `dash`, zsh 5.9,

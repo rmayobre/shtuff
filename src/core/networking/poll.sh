@@ -118,12 +118,12 @@ function poll {
         return 1
     }
 
-    _poll_connect "$host" "$port" "$timeout" "$interval" &
-    monitor $! \
+    monitor \
         --style "$style" \
         --message "Waiting for $host:$port" \
         --success_msg "$host:$port is ready." \
-        --error_msg "Timed out waiting for $host:$port after ${timeout}s." || return 2
+        --error_msg "Timed out waiting for $host:$port after ${timeout}s." \
+        -- _poll_connect "$host" "$port" "$timeout" "$interval" || return 2
 
     return 0
 }

@@ -17,7 +17,7 @@ containers = sorted(os.path.relpath(p, src) for p in glob.glob(src + '/linux/con
 groups = {
  'logging': ('Logging', ['core/logging/log_bash.sh'],
    'info, warn, error, debug, verbose and log_output. Messages go to stderr. `LOG_LEVEL`, `LOG_FILE` and `LOG_TIMESTAMP` control output.'),
- 'packaging': ('Package management', ['core/packaging/%s.sh' % n for n in ('install','update','uninstall','clean','dependencies')],
+ 'packaging': ('Package management', ['core/packaging/%s_posix.sh' % n for n in ('install','update','uninstall','clean')] + ['core/packaging/dependencies.sh'],
    'Detects apt, dnf, yum, zypper, pacman, apk and Homebrew automatically. Each call runs in the background behind a loading indicator.'),
  'monitor': ('Monitoring and utilities', ['core/utils/monitor_bash.sh','core/graphics/draw_loading_indicator_bash.sh'] + ['core/utils/%s.sh' % n for n in ('stop','download','progress')],
    '`monitor` runs a command (or watches a background PID), captures its output and shows a loading indicator and a status message instead. It has bash, zsh and ash implementations; the bash headers are shown here.'),

@@ -1,5 +1,3 @@
-#!/usr/bin/env bash
-
 # Function: clean
 # Description: Detects the system's package manager and removes unused dependencies and
 #              package caches. Runs the cleanup command in the background and displays a
@@ -16,7 +14,7 @@
 #
 # Globals:
 #   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-#   VERBOSE_FILE (write): Raw package manager output is appended here.
+#   VERBOSE_FILE (write): monitor appends the raw package manager output here.
 #
 # Returns:
 #   0 - Cleanup completed successfully.
@@ -31,7 +29,7 @@ clean() {
     local success_msg="Package cleanup complete"
     local error_msg="Package cleanup failed"
 
-    while [[ $# -gt 0 ]]; do
+    while [ $# -gt 0 ]; do
         case "$1" in
             -m|--message)     message="$2";     shift 2 ;;
             -s|--style)       style="$2";       shift 2 ;;
@@ -44,41 +42,43 @@ clean() {
         esac
     done
 
-    if [[ $EUID -ne 0 && "$(uname -s)" != "Darwin" ]]; then
-        if command -v sudo &>/dev/null; then
+    if [ "$(id -u)" -ne 0 ] && [ "$(uname -s)" != "Darwin" ]; then
+        if command -v sudo >/dev/null 2>&1; then
             warn "Not running as root. Package cleanup may fail without elevated privileges."
         else
             warn "Not running as root and 'sudo' is not available. Package cleanup may fail."
         fi
     fi
 
-    if [[ "$(uname -s)" == "Darwin" ]] && command -v brew &> /dev/null; then
-        _clean_brew &
-    elif command -v apt &> /dev/null; then
-        _clean_apt &
-    elif command -v dnf &> /dev/null; then
-        _clean_dnf &
-    elif command -v yum &> /dev/null; then
-        _clean_yum &
-    elif command -v zypper &> /dev/null; then
-        _clean_zypper &
-    elif command -v pacman &> /dev/null; then
-        _clean_pacman &
-    elif command -v apk &> /dev/null; then
-        _clean_apk &
-    elif command -v brew &> /dev/null; then
-        _clean_brew &
+    local fn
+    if [ "$(uname -s)" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+        fn=_clean_brew
+    elif command -v apt >/dev/null 2>&1; then
+        fn=_clean_apt
+    elif command -v dnf >/dev/null 2>&1; then
+        fn=_clean_dnf
+    elif command -v yum >/dev/null 2>&1; then
+        fn=_clean_yum
+    elif command -v zypper >/dev/null 2>&1; then
+        fn=_clean_zypper
+    elif command -v pacman >/dev/null 2>&1; then
+        fn=_clean_pacman
+    elif command -v apk >/dev/null 2>&1; then
+        fn=_clean_apk
+    elif command -v brew >/dev/null 2>&1; then
+        fn=_clean_brew
     else
         error "Could not determine the primary package manager."
         error "Cannot proceed with cleaning process."
         return 1
     fi
 
-    monitor $! \
+    monitor \
         --style "$style" \
         --message "$message" \
         --success_msg "$success_msg" \
-        --error_msg "$error_msg"
+        --error_msg "$error_msg" \
+        -- "$fn"
 }
 
 # Function: _clean_apt
@@ -86,10 +86,6 @@ clean() {
 #
 # Arguments:
 #   None
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw apt output is appended here.
-#
 # Returns:
 #   0 - Cleanup completed successfully.
 #   1 - apt autoremove or autoclean failed.
@@ -97,8 +93,8 @@ clean() {
 # Examples:
 #   _clean_apt
 _clean_apt() {
-    apt autoremove -y >> "$VERBOSE_FILE" 2>&1 || return 1
-    apt autoclean -y >> "$VERBOSE_FILE" 2>&1 || return 1
+    apt autoremove -y || return 1
+    apt autoclean -y || return 1
 }
 
 # Function: _clean_dnf
@@ -106,10 +102,6 @@ _clean_apt() {
 #
 # Arguments:
 #   None
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw dnf output is appended here.
-#
 # Returns:
 #   0 - Cleanup completed successfully.
 #   1 - dnf autoremove or dnf clean failed.
@@ -117,8 +109,8 @@ _clean_apt() {
 # Examples:
 #   _clean_dnf
 _clean_dnf() {
-    dnf autoremove -y >> "$VERBOSE_FILE" 2>&1 || return 1
-    dnf clean all >> "$VERBOSE_FILE" 2>&1 || return 1
+    dnf autoremove -y || return 1
+    dnf clean all || return 1
 }
 
 # Function: _clean_yum
@@ -126,10 +118,6 @@ _clean_dnf() {
 #
 # Arguments:
 #   None
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw yum and package-cleanup output is appended here.
-#
 # Returns:
 #   0 - Cleanup completed successfully.
 #   1 - yum clean failed.
@@ -137,9 +125,9 @@ _clean_dnf() {
 # Examples:
 #   _clean_yum
 _clean_yum() {
-    yum clean all >> "$VERBOSE_FILE" 2>&1 || return 1
-    if command -v package-cleanup &> /dev/null; then
-        package-cleanup --orphans -y >> "$VERBOSE_FILE" 2>&1 || return 1
+    yum clean all || return 1
+    if command -v package-cleanup >/dev/null 2>&1; then
+        package-cleanup --orphans -y || return 1
     fi
 }
 
@@ -148,10 +136,6 @@ _clean_yum() {
 #
 # Arguments:
 #   None
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw zypper output is appended here.
-#
 # Returns:
 #   0 - Cleanup completed successfully.
 #   1 - zypper clean failed.
@@ -159,7 +143,7 @@ _clean_yum() {
 # Examples:
 #   _clean_zypper
 _clean_zypper() {
-    zypper clean --all >> "$VERBOSE_FILE" 2>&1 || return 1
+    zypper clean --all || return 1
 }
 
 # Function: _clean_pacman
@@ -167,10 +151,6 @@ _clean_zypper() {
 #
 # Arguments:
 #   None
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw pacman output is appended here.
-#
 # Returns:
 #   0 - Cleanup completed successfully.
 #   1 - pacman orphan removal or cache clean failed.
@@ -178,10 +158,10 @@ _clean_zypper() {
 # Examples:
 #   _clean_pacman
 _clean_pacman() {
-    if pacman -Qtdq &> /dev/null; then
-        pacman -Rns --noconfirm "$(pacman -Qtdq)" >> "$VERBOSE_FILE" 2>&1 || return 1
+    if pacman -Qtdq >/dev/null 2>&1; then
+        pacman -Qtdq | xargs pacman -Rns --noconfirm || return 1
     fi
-    pacman -Sc --noconfirm >> "$VERBOSE_FILE" 2>&1 || return 1
+    pacman -Sc --noconfirm || return 1
 }
 
 # Function: _clean_apk
@@ -189,10 +169,6 @@ _clean_pacman() {
 #
 # Arguments:
 #   None
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw apk output is appended here.
-#
 # Returns:
 #   0 - Cleanup completed successfully.
 #   1 - apk cache clean failed.
@@ -201,8 +177,8 @@ _clean_pacman() {
 #   _clean_apk
 _clean_apk() {
     # /etc/apk/cache is absent on most container images; nothing to clean is success.
-    if [[ -d /etc/apk/cache ]]; then
-        apk cache clean >> "$VERBOSE_FILE" 2>&1 || return 1
+    if [ -d /etc/apk/cache ]; then
+        apk cache clean || return 1
     fi
     rm -rf /var/cache/apk/* 2>/dev/null
     return 0
@@ -210,10 +186,6 @@ _clean_apk() {
 
 # Function: _clean_brew
 # Description: Removes unused dependencies and clears the Homebrew download cache.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw brew output is appended here.
-#
 # Returns:
 #   0 - Cleanup succeeded.
 #   1 - brew autoremove or brew cleanup failed.
@@ -221,5 +193,5 @@ _clean_apk() {
 # Examples:
 #   _clean_brew
 _clean_brew() {
-    _brew autoremove >> "$VERBOSE_FILE" 2>&1 && _brew cleanup >> "$VERBOSE_FILE" 2>&1
+    _brew autoremove && _brew cleanup
 }

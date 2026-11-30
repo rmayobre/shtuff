@@ -100,16 +100,14 @@ function delete {
 
     for (( i = 0; i < total; i++ )); do
         local target="${targets[$i]}"
-        if [[ -d "$target" ]]; then
-            rm -rf "$target" &
-        else
-            rm -f "$target" &
-        fi
-        monitor $! \
+        local rm_flags="-f"
+        [[ -d "$target" ]] && rm_flags="-rf"
+        monitor \
             --style "$style" \
             --message "$message $target" \
             --success_msg "$target deleted" \
-            --error_msg "Failed to delete $target" || return 1
+            --error_msg "Failed to delete $target" \
+            -- rm "$rm_flags" "$target" || return 1
         if (( total > 1 )); then
             progress --current $(( i + 1 )) --total "$total" --message "$message" \
                 --lines-above $(( i + 2 ))

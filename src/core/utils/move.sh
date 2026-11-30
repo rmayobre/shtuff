@@ -99,12 +99,12 @@ function move {
 
     for (( i = 0; i < total; i++ )); do
         local src="${sources[$i]}"
-        mv "$src" "$dest" &
-        monitor $! \
+        monitor \
             --style "$style" \
             --message "$message $src" \
             --success_msg "$src moved" \
-            --error_msg "Failed to move $src" || return 1
+            --error_msg "Failed to move $src" \
+            -- mv "$src" "$dest" || return 1
         if (( total > 1 )); then
             progress --current $(( i + 1 )) --total "$total" --message "$message" \
                 --lines-above $(( i + 2 ))

@@ -110,7 +110,10 @@ dependencies pkg1 pkg2 ...    # Update, then install one-by-one, skipping failur
 ```
 
 Auto-detects: `apt`, `dnf`, `yum`, `zypper`, `pacman`, `apk`, and Homebrew (`brew`).
-Each call runs in the background behind a loading indicator. Optional flags:
+Each call runs through `monitor`, so the package manager's output is captured in
+`$VERBOSE_FILE` and replaced by a loading indicator. `install`, `update`, `uninstall`
+and `clean` are POSIX (`*_posix.sh`) and also work under zsh and BusyBox ash, so
+`install bash` works on a fresh Alpine. `dependencies` still needs bash. Optional flags:
 `--message MSG`, `--style STYLE`, `--success_msg MSG`, `--error_msg MSG`.
 
 ### Background Process Monitor
@@ -152,8 +155,8 @@ command was interrupted).
 
 ### File Operations
 
-Each function runs the operation as a background process and monitors it with a
-loading indicator. All accept `--style STYLE` and `--message MSG` options (same
+Each function runs the operation through `monitor`, which captures its output and shows
+a loading indicator. All accept `--style STYLE` and `--message MSG` options (same
 values as `monitor`). Always append `|| exit 1` to propagate failures.
 
 ```bash
@@ -164,7 +167,6 @@ delete /path/to/remove                              # Delete file or directory
 delete /path/to/dir --message "Cleaning up"         # Custom message
 ```
 
-`copy` prefers `rsync` when available, falls back to `cp`.
 `move` detects cross-filesystem moves automatically and uses a copy-then-delete
 strategy (with a warning) instead of `mv` when the source and destination are on
 different devices.
@@ -249,8 +251,8 @@ Every `install-*.sh` script must follow this structure:
 4.  readonly constants  +  overridable VARS="${VARS:-default}"
 5.  Argument parser     (while [[ $# -gt 0 ]]; do ... done)
 6.  Root check          ([[ $EUID -ne 0 ]] && error "..." && exit 1)
-7.  Step 1: update      (update & + monitor)
-8.  Step 2: install     (install deps & + monitor)
+7.  Step 1: update      (update; includes its own monitor)
+8.  Step 2: install     (install deps; includes its own monitor)
 9.  Step 3+: download / extract / configure
 10. Service step:       service --name ... --exec-start ...
 11. Completion info:    info messages with URL and management commands
@@ -296,22 +298,22 @@ DOWNLOAD_URL=$(curl -s "https://api.github.com/repos/${REPO}/releases/latest" \
 
 [[ -z "$DOWNLOAD_URL" ]] && error "Could not resolve release URL." && exit 1
 
-curl -sL "$DOWNLOAD_URL" -o /tmp/myapp.zip &
-monitor $! --style "$BARS_LOADING_STYLE" \
+monitor --style "$BARS_LOADING_STYLE" \
     --message "Downloading release" \
     --success_msg "Downloaded" \
-    --error_msg "Download failed" || exit 1
+    --error_msg "Download failed" \
+    -- curl -fsSL "$DOWNLOAD_URL" -o /tmp/myapp.zip || exit 1
 ```
 
 ### Zip Extraction Pattern (when release contains a `dist/` folder)
 
 ```bash
 mkdir -p /tmp/myapp_extract
-unzip -qo /tmp/myapp.zip -d /tmp/myapp_extract &
-monitor $! --style "$SPINNER_LOADING_STYLE" \
+monitor --style "$SPINNER_LOADING_STYLE" \
     --message "Extracting files" \
     --success_msg "Extracted" \
-    --error_msg "Extraction failed" || exit 1
+    --error_msg "Extraction failed" \
+    -- unzip -qo /tmp/myapp.zip -d /tmp/myapp_extract || exit 1
 
 DIST_DIR=$(find /tmp/myapp_extract -type d -name "dist" -maxdepth 4 | head -1)
 [[ -z "$DIST_DIR" ]] && error "dist/ not found in archive." && exit 1
@@ -389,12 +391,12 @@ Use `delete` for removing temp files and directories after the replacement is do
 ### Service Restart Pattern
 
 ```bash
-systemctl restart "${SERVICE_NAME}" &
-monitor $! \
+monitor \
     --style "$SPINNER_LOADING_STYLE" \
     --message "Restarting ${SERVICE_NAME}" \
     --success_msg "Restarted successfully!" \
-    --error_msg "Restart failed" || {
+    --error_msg "Restart failed" \
+    -- systemctl restart "${SERVICE_NAME}" || {
     error "Check logs: journalctl -u ${SERVICE_NAME} -n 50"
     exit 1
 }
@@ -574,4 +576,5 @@ installed interpreter: bash, zsh, busybox ash, dash):
 ```bash
 bash tests/file_operations_test.sh
 bash tests/monitor_test.sh
+bash tests/packaging_test.sh
 ```

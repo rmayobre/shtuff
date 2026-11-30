@@ -1,5 +1,3 @@
-#!/usr/bin/env bash
-
 # Function: install
 # Description: Detects the system's package manager and installs one or more packages.
 #              Runs the package manager command in the background and displays a loading
@@ -14,7 +12,7 @@
 #
 # Globals:
 #   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-#   VERBOSE_FILE (write): Raw package manager output is appended here.
+#   VERBOSE_FILE (write): monitor appends the raw package manager output here.
 #
 # Returns:
 #   0 - All packages installed successfully.
@@ -29,69 +27,76 @@ install() {
     local style="$DEFAULT_LOADING_STYLE"
     local success_msg=""
     local error_msg=""
-    local -a packages=()
 
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            -m|--message)     message="$2";     shift 2 ;;
-            -s|--style)       style="$2";       shift 2 ;;
-            -sm|--success_msg) success_msg="$2"; shift 2 ;;
-            -e|--error_msg)   error_msg="$2";   shift 2 ;;
+    # Options are consumed; everything else is a package name and is re-appended to "$@".
+    # n counts the original arguments so appended packages are not processed twice.
+    local n=$#
+    local arg
+    while [ "$n" -gt 0 ]; do
+        arg="$1"
+        shift
+        n=$((n - 1))
+        case "$arg" in
+            -m|--message)      message="$1";     shift; n=$((n - 1)) ;;
+            -s|--style)        style="$1";       shift; n=$((n - 1)) ;;
+            -sm|--success_msg) success_msg="$1"; shift; n=$((n - 1)) ;;
+            -e|--error_msg)    error_msg="$1";   shift; n=$((n - 1)) ;;
             -*)
-                error "install: unknown option: $1"
+                error "install: unknown option: $arg"
                 return 1
                 ;;
             *)
-                packages+=("$1")
-                shift
+                set -- "$@" "$arg"
                 ;;
         esac
     done
 
-    if [[ ${#packages[@]} -eq 0 ]]; then
+    if [ $# -eq 0 ]; then
         error "Usage: install <package1> [package2...] [--message MSG] [--style STYLE]"
         return 1
     fi
 
-    [[ -z "$message" ]] && message="Installing ${packages[*]}"
-    [[ -z "$success_msg" ]] && success_msg="Packages installed"
-    [[ -z "$error_msg" ]] && error_msg="Failed to install packages"
+    [ -z "$message" ] && message="Installing $*"
+    [ -z "$success_msg" ] && success_msg="Packages installed"
+    [ -z "$error_msg" ] && error_msg="Failed to install packages"
 
-    if [[ $EUID -ne 0 && "$(uname -s)" != "Darwin" ]]; then
-        if command -v sudo &>/dev/null; then
+    if [ "$(id -u)" -ne 0 ] && [ "$(uname -s)" != "Darwin" ]; then
+        if command -v sudo >/dev/null 2>&1; then
             warn "Not running as root. Package installation may fail without elevated privileges."
         else
             warn "Not running as root and 'sudo' is not available. Package installation may fail."
         fi
     fi
 
-    if [[ "$(uname -s)" == "Darwin" ]] && command -v brew &> /dev/null; then
-        _install_brew "${packages[@]}" &
-    elif command -v apt &> /dev/null; then
-        _install_apt "${packages[@]}" &
-    elif command -v dnf &> /dev/null; then
-        _install_dnf "${packages[@]}" &
-    elif command -v yum &> /dev/null; then
-        _install_yum "${packages[@]}" &
-    elif command -v zypper &> /dev/null; then
-        _install_zypper "${packages[@]}" &
-    elif command -v pacman &> /dev/null; then
-        _install_pacman "${packages[@]}" &
-    elif command -v apk &> /dev/null; then
-        _install_apk "${packages[@]}" &
-    elif command -v brew &> /dev/null; then
-        _install_brew "${packages[@]}" &
+    local fn
+    if [ "$(uname -s)" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+        fn=_install_brew
+    elif command -v apt >/dev/null 2>&1; then
+        fn=_install_apt
+    elif command -v dnf >/dev/null 2>&1; then
+        fn=_install_dnf
+    elif command -v yum >/dev/null 2>&1; then
+        fn=_install_yum
+    elif command -v zypper >/dev/null 2>&1; then
+        fn=_install_zypper
+    elif command -v pacman >/dev/null 2>&1; then
+        fn=_install_pacman
+    elif command -v apk >/dev/null 2>&1; then
+        fn=_install_apk
+    elif command -v brew >/dev/null 2>&1; then
+        fn=_install_brew
     else
         error "Could not determine the primary package manager."
         error "Cannot proceed with installation."
         return 1
     fi
 
-    monitor $! \
+    monitor \
         --style "$style" \
         --message "$message" \
         --success_msg "$success_msg" \
-        --error_msg "$error_msg"
+        --error_msg "$error_msg" \
+        -- "$fn" "$@"
 }
 
 # Function: _install_apt
@@ -99,10 +104,6 @@ install() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw apt output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - apt update or apt install failed.
@@ -110,8 +111,8 @@ install() {
 # Examples:
 #   _install_apt curl git
 _install_apt() {
-    apt update >> "$VERBOSE_FILE" 2>&1 || return 1
-    apt install -y "$@" >> "$VERBOSE_FILE" 2>&1
+    apt update || return 1
+    apt install -y "$@"
 }
 
 # Function: _install_dnf
@@ -119,10 +120,6 @@ _install_apt() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw dnf output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - dnf install failed.
@@ -130,7 +127,7 @@ _install_apt() {
 # Examples:
 #   _install_dnf curl git
 _install_dnf() {
-    dnf install -y "$@" >> "$VERBOSE_FILE" 2>&1
+    dnf install -y "$@"
 }
 
 # Function: _install_yum
@@ -138,10 +135,6 @@ _install_dnf() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw yum output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - yum install failed.
@@ -149,7 +142,7 @@ _install_dnf() {
 # Examples:
 #   _install_yum curl git
 _install_yum() {
-    yum install -y "$@" >> "$VERBOSE_FILE" 2>&1
+    yum install -y "$@"
 }
 
 # Function: _install_zypper
@@ -157,10 +150,6 @@ _install_yum() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw zypper output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - zypper install failed.
@@ -168,7 +157,7 @@ _install_yum() {
 # Examples:
 #   _install_zypper curl git
 _install_zypper() {
-    zypper --non-interactive install "$@" >> "$VERBOSE_FILE" 2>&1
+    zypper --non-interactive install "$@"
 }
 
 # Function: _install_pacman
@@ -176,10 +165,6 @@ _install_zypper() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw pacman output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - pacman install failed.
@@ -187,7 +172,7 @@ _install_zypper() {
 # Examples:
 #   _install_pacman curl git
 _install_pacman() {
-    pacman -Sy --noconfirm "$@" >> "$VERBOSE_FILE" 2>&1
+    pacman -Sy --noconfirm "$@"
 }
 
 # Function: _install_apk
@@ -195,10 +180,6 @@ _install_pacman() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw apk output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - apk add failed.
@@ -206,7 +187,7 @@ _install_pacman() {
 # Examples:
 #   _install_apk curl git
 _install_apk() {
-    apk add --no-cache "$@" >> "$VERBOSE_FILE" 2>&1
+    apk add --no-cache "$@"
 }
 
 # Function: _install_brew
@@ -214,10 +195,6 @@ _install_apk() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more formula names to install.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw brew output is appended here.
-#
 # Returns:
 #   0 - All packages installed successfully.
 #   1 - brew install failed.
@@ -225,5 +202,5 @@ _install_apk() {
 # Examples:
 #   _install_brew jq
 _install_brew() {
-    _brew install "$@" >> "$VERBOSE_FILE" 2>&1
+    _brew install "$@"
 }

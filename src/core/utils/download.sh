@@ -104,18 +104,20 @@ function download {
 
     debug "download: url=$url dest=$dest"
 
+    local -a fetch_cmd
     if command -v curl &>/dev/null; then
-        curl -fsSL "$url" -o "$dest" &
+        fetch_cmd=(curl -fsSL "$url" -o "$dest")
     elif command -v wget &>/dev/null; then
-        wget -q "$url" -O "$dest" &
+        fetch_cmd=(wget -q "$url" -O "$dest")
     else
         error "download: neither curl nor wget is available"
         return 1
     fi
 
-    monitor $! \
+    monitor \
         --style "$style" \
         --message "$message $output" \
         --success_msg "$output downloaded to $dir" \
-        --error_msg "Failed to download $output" || return 1
+        --error_msg "Failed to download $output" \
+        -- "${fetch_cmd[@]}" || return 1
 }

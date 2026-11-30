@@ -24,7 +24,7 @@ run on macOS or on Alpine's own BusyBox build.
 | Entry point | `shtuff-linux` | `shtuff-linux` | `shtuff-linux` | `shtuff-linux` (needs bash) | `shtuff-core` |
 | `install`, `update`, `uninstall`, `clean` | apt | dnf/yum | pacman | apk | Homebrew, untested |
 | Logging, prompts, `copy`, `move`, `delete`, `monitor` | Yes | Untested | Untested | Untested | Untested |
-| `scan` (port check) | Yes | Yes | Yes | Needs a fix, see below | Not implemented: no `ss` or `/proc` |
+| `scan` (port check) | Yes | Yes | Yes | Yes (`/proc`, or `netstat` as a fallback) | Yes (`lsof`, or `netstat`), untested |
 | `service`, `timer` | systemd | systemd | systemd | Fails with an error: Alpine uses OpenRC, which is not supported yet | Fails with an error: launchd is not implemented |
 | `bridge`, `forward`, `network` | Yes | Untested | Untested | Needs `iproute2` and `iptables` | Not available |
 | Containers (`lxc_*`, `pct_*`) | Yes | Untested | Untested | Untested | Not available |
@@ -39,10 +39,10 @@ far ran in a container without systemd, so the systemd functions were not run he
 - **systemd only.** `service` and `timer` need `systemctl`. Without it they print an
   error (naming OpenRC when it is detected) and return 1. On macOS, `shtuff-mac.sh`
   provides placeholders that always fail. OpenRC and launchd versions are planned.
-- **`scan` on Linux.** The `/proc/net/tcp` fallback can match remote ports and
-  non-listening sockets, so a port can be reported in use when it is not.
-- **Containers and GPU on Alpine.** Guest commands assume `bash`, and GPU package
-  names are Debian's.
+- **Containers and GPU on Alpine.** Commands run inside guests now use `sh`, and
+  `lxc_enter`/`pct_enter` fall back to `/bin/sh` when the guest has no bash. Still open:
+  GPU package names are Debian's, BusyBox `ip` cannot create bridges (install
+  `iproute2`), and the `lxc-utils` package name does not exist on Alpine.
 - **Public names shadow system commands.** `install`, `locale`, `bridge` and
   `service` replace the system programs of the same name inside your script.
 - **`examples/`** use `systemctl`, `apt-get` and `docker.io`, so they are Debian-family

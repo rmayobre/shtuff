@@ -8,7 +8,7 @@
 # Arguments:
 #   --vmid VMID (integer, required): Numeric ID of the container to enter.
 #   --user USER (string, optional, default: "root"): User to run the shell as inside the container.
-#   --shell SHELL (string, optional, default: "/bin/bash"): Shell executable to launch (used
+#   --shell SHELL (string, optional, default: bash if installed in the container, otherwise /bin/sh): Shell executable to launch (used
 #       when --user is not root).
 #   --dry-run (flag, optional): Print the system calls that would be executed without running them. Defaults to IS_DRY_RUN if not specified.
 #
@@ -28,7 +28,7 @@
 function pct_enter {
     local vmid=""
     local user="root"
-    local shell="/bin/bash"
+    local shell=""
     local dry_run="${IS_DRY_RUN:-false}"
 
     while [[ $# -gt 0 ]]; do
@@ -66,7 +66,7 @@ function pct_enter {
         if [[ "$user" == "root" ]]; then
             echo "[DRY RUN] pct enter $vmid"
         else
-            echo "[DRY RUN] pct exec $vmid -- su -l \"$user\" -s \"$shell\""
+            echo "[DRY RUN] pct exec $vmid -- su -l \"$user\" -s \"${shell:-<bash if installed, else /bin/sh>}\""
         fi
         return 0
     fi
@@ -103,6 +103,12 @@ function pct_enter {
         info "Attaching to container $vmid..."
         pct enter "$vmid"
     else
+        # Alpine and other minimal guests have no bash, so pick one that exists.
+        if [[ -z "$shell" ]]; then
+            shell=$(pct exec "$vmid" -- sh -c 'command -v bash || command -v sh' 2>/dev/null | head -1)
+            shell="${shell:-/bin/sh}"
+            debug "pct_enter: detected shell '$shell' in container $vmid"
+        fi
         info "Attaching to container $vmid as '$user'..."
         pct exec "$vmid" -- su -l "$user" -s "$shell"
     fi

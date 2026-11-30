@@ -83,8 +83,10 @@ function selections {
             fi
         done
 
+        # whiptail prints quoted tags ("1" "3"). Strip the quotes and split on whitespace
+        # without eval, so nothing in the output can be executed or glob-expanded.
         local -a tags=()
-        eval "tags=($raw)"
+        read -r -a tags <<< "${raw//\"/}"
 
         local tag
         for tag in "${tags[@]}"; do
@@ -102,7 +104,7 @@ function selections {
         local valid
         while true; do
             read -r -p "Enter numbers [1-${#choices[@]}], separated by spaces or commas: " input
-            tokens=(${input//,/ })
+            read -r -a tokens <<< "${input//,/ }"
 
             if [[ ${#tokens[@]} -eq 0 ]]; then
                 warn "Please enter at least one number between 1 and ${#choices[@]}."

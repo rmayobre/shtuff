@@ -7,7 +7,7 @@
 # Arguments:
 #   --name NAME (string, required): Name of the container to enter.
 #   --user USER (string, optional, default: "root"): User to run the shell as inside the container.
-#   --shell SHELL (string, optional, default: "/bin/bash"): Shell executable to launch.
+#   --shell SHELL (string, optional, default: bash if installed in the container, otherwise /bin/sh): Shell executable to launch.
 #   --dry-run (flag, optional): Print the system calls that would be executed without running them. Defaults to IS_DRY_RUN if not specified.
 #
 # Globals:
@@ -26,7 +26,7 @@
 function lxc_enter {
     local name=""
     local user="root"
-    local shell="/bin/bash"
+    local shell=""
     local dry_run="${IS_DRY_RUN:-false}"
 
     while [[ $# -gt 0 ]]; do
@@ -61,7 +61,7 @@ function lxc_enter {
 
     if [[ "$dry_run" == "true" ]]; then
         echo "[DRY RUN] lxc-start -n \"$name\" (if not running)"
-        echo "[DRY RUN] lxc-attach -n \"$name\" -- su -l \"$user\" -s \"$shell\""
+        echo "[DRY RUN] lxc-attach -n \"$name\" -- su -l \"$user\" -s \"${shell:-<bash if installed, else /bin/sh>}\""
         return 0
     fi
 
@@ -91,6 +91,13 @@ function lxc_enter {
             --message "Starting container '$name'" \
             --success_msg "Container '$name' started." \
             --error_msg "Container '$name' failed to start." || return 3
+    fi
+
+    # Alpine and other minimal guests have no bash, so pick one that exists.
+    if [[ -z "$shell" ]]; then
+        shell=$(lxc-attach -n "$name" -- sh -c 'command -v bash || command -v sh' 2>/dev/null | head -1)
+        shell="${shell:-/bin/sh}"
+        debug "lxc_enter: detected shell '$shell' in container '$name'"
     fi
 
     info "Attaching to container '$name' as '$user'..."

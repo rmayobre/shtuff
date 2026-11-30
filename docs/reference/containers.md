@@ -245,7 +245,7 @@ Description: Attaches to a running LXC container in an interactive terminal sess
 Arguments:
   --name NAME (string, required): Name of the container to enter.
   --user USER (string, optional, default: "root"): User to run the shell as inside the container.
-  --shell SHELL (string, optional, default: "/bin/bash"): Shell executable to launch.
+  --shell SHELL (string, optional, default: bash if installed in the container, otherwise /bin/sh): Shell executable to launch.
   --dry-run (flag, optional): Print the system calls that would be executed without running them. Defaults to IS_DRY_RUN if not specified.
 
 Globals:
@@ -649,7 +649,7 @@ Description: Opens an interactive terminal session inside a Proxmox CT container
 Arguments:
   --vmid VMID (integer, required): Numeric ID of the container to enter.
   --user USER (string, optional, default: "root"): User to run the shell as inside the container.
-  --shell SHELL (string, optional, default: "/bin/bash"): Shell executable to launch (used
+  --shell SHELL (string, optional, default: bash if installed in the container, otherwise /bin/sh): Shell executable to launch (used
       when --user is not root).
   --dry-run (flag, optional): Print the system calls that would be executed without running them. Defaults to IS_DRY_RUN if not specified.
 

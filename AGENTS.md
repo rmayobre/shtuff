@@ -573,5 +573,6 @@ Run the test scripts (they source `shtuff-core.sh`; `monitor_test.sh` runs under
 installed interpreter: bash, zsh, busybox ash, dash):
 ```bash
 bash tests/file_operations_test.sh
+bash tests/scan_test.sh
 bash tests/monitor_test.sh
 ```

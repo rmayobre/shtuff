@@ -136,7 +136,7 @@ function lxc_create {
         [[ -n "$hostname" ]] && echo "[DRY RUN] printf '\\nlxc.uts.name = %s\\n' \"$hostname\" >> $config_file"
         [[ -n "$memory"   ]] && echo "[DRY RUN] printf 'lxc.cgroup2.memory.max = %sM\\n' \"$memory\" >> $config_file"
         [[ -n "$cores"    ]] && echo "[DRY RUN] printf 'lxc.cgroup2.cpuset.cpus = 0-%s\\n' \"$((cores - 1))\" >> $config_file"
-        [[ -n "$password" ]] && echo "[DRY RUN] lxc-start -n \"$name\" && lxc-attach -n \"$name\" -- bash -c \"echo 'root:***' | chpasswd\" && lxc-stop -n \"$name\""
+        [[ -n "$password" ]] && echo "[DRY RUN] lxc-start -n \"$name\" && printf 'root:***' | lxc-attach -n \"$name\" -- chpasswd && lxc-stop -n \"$name\""
         return 0
     fi
 
@@ -147,8 +147,7 @@ function lxc_create {
     # Ensure LXC is installed
     if ! command -v lxc-create &>/dev/null; then
         info "LXC not found — installing..."
-        install lxc lxc-utils &
-        monitor $! \
+        install lxc lxc-utils \
             --style "$style" \
             --message "Installing LXC" \
             --success_msg "LXC installed." \
@@ -213,7 +212,7 @@ function lxc_create {
     # Set root password by starting the container briefly
     if [[ -n "$password" ]]; then
         { lxc-start -n "$name" &&
-          lxc-attach -n "$name" -- bash -c "echo 'root:${password}' | chpasswd" &&
+          printf 'root:%s\n' "$password" | lxc-attach -n "$name" -- chpasswd &&
           lxc-stop -n "$name"; } > >(log_output) 2>&1 &
         monitor $! \
             --style "$style" \

@@ -6,7 +6,7 @@ Detects apt, dnf, yum, zypper, pacman, apk and Homebrew automatically. Each call
 
 ## `install`
 
-_Source: `src/core/packaging/install.sh`_
+_Source: `src/core/packaging/install_posix.sh`_
 
 ```text
 Function: install
@@ -23,7 +23,7 @@ Arguments:
 
 Globals:
   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-  VERBOSE_FILE (write): Raw package manager output is appended here.
+  VERBOSE_FILE (write): monitor appends the raw package manager output here.
 
 Returns:
   0 - All packages installed successfully.
@@ -37,7 +37,7 @@ Examples:
 
 ## `update`
 
-_Source: `src/core/packaging/update.sh`_
+_Source: `src/core/packaging/update_posix.sh`_
 
 ```text
 Function: update
@@ -56,7 +56,7 @@ Arguments:
 
 Globals:
   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-  VERBOSE_FILE (write): Raw package manager output is appended here.
+  VERBOSE_FILE (write): monitor appends the raw package manager output here.
 
 Returns:
   0 - System update completed successfully.
@@ -69,7 +69,7 @@ Examples:
 
 ## `uninstall`
 
-_Source: `src/core/packaging/uninstall.sh`_
+_Source: `src/core/packaging/uninstall_posix.sh`_
 
 ```text
 Function: uninstall
@@ -86,7 +86,7 @@ Arguments:
 
 Globals:
   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-  VERBOSE_FILE (write): Raw package manager output is appended here.
+  VERBOSE_FILE (write): monitor appends the raw package manager output here.
 
 Returns:
   0 - All packages removed successfully.
@@ -100,7 +100,7 @@ Examples:
 
 ## `clean`
 
-_Source: `src/core/packaging/clean.sh`_
+_Source: `src/core/packaging/clean_posix.sh`_
 
 ```text
 Function: clean
@@ -119,7 +119,7 @@ Arguments:
 
 Globals:
   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-  VERBOSE_FILE (write): Raw package manager output is appended here.
+  VERBOSE_FILE (write): monitor appends the raw package manager output here.
 
 Returns:
   0 - Cleanup completed successfully.

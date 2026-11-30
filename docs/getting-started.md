@@ -79,7 +79,7 @@ source <(curl -fsSL "${SHTUFF_BASE_URL}/shtuff-linux-remote.sh")
 - Package functions and `service` need root (or `sudo`).
 
 Under BusyBox ash or zsh only the modules that have an ash or zsh implementation
-load (currently logging, colors, loading indicators and `monitor`). The loader
+load (currently logging, colors, loading indicators, `monitor` and the package functions). The loader
 prints a message listing that modules were skipped.
 
 ## Environment variables

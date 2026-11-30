@@ -104,16 +104,14 @@ function copy {
 
     for (( i = 0; i < total; i++ )); do
         local src="${sources[$i]}"
-        if [[ -d "$src" ]]; then
-            cp -r "$src" "$dest" &
-        else
-            cp "$src" "$dest" &
-        fi
-        monitor $! \
+        local cp_flags=""
+        [[ -d "$src" ]] && cp_flags="-r"
+        monitor \
             --style "$style" \
             --message "$message $src" \
             --success_msg "$src copied" \
-            --error_msg "Failed to copy $src" || return 1
+            --error_msg "Failed to copy $src" \
+            -- cp ${cp_flags:+"$cp_flags"} "$src" "$dest" || return 1
         if (( total > 1 )); then
             progress --current $(( i + 1 )) --total "$total" --message "$message" \
                 --lines-above $(( i + 2 ))

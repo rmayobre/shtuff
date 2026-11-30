@@ -1,5 +1,3 @@
-#!/usr/bin/env bash
-
 # Function: uninstall
 # Description: Detects the system's package manager and removes one or more installed packages.
 #              Runs the package manager command in the background and displays a loading
@@ -14,7 +12,7 @@
 #
 # Globals:
 #   DEFAULT_LOADING_STYLE (read): Fallback loading indicator style.
-#   VERBOSE_FILE (write): Raw package manager output is appended here.
+#   VERBOSE_FILE (write): monitor appends the raw package manager output here.
 #
 # Returns:
 #   0 - All packages removed successfully.
@@ -29,69 +27,76 @@ uninstall() {
     local style="$DEFAULT_LOADING_STYLE"
     local success_msg=""
     local error_msg=""
-    local -a packages=()
 
-    while [[ $# -gt 0 ]]; do
-        case "$1" in
-            -m|--message)     message="$2";     shift 2 ;;
-            -s|--style)       style="$2";       shift 2 ;;
-            -sm|--success_msg) success_msg="$2"; shift 2 ;;
-            -e|--error_msg)   error_msg="$2";   shift 2 ;;
+    # Options are consumed; everything else is a package name and is re-appended to "$@".
+    # n counts the original arguments so appended packages are not processed twice.
+    local n=$#
+    local arg
+    while [ "$n" -gt 0 ]; do
+        arg="$1"
+        shift
+        n=$((n - 1))
+        case "$arg" in
+            -m|--message)      message="$1";     shift; n=$((n - 1)) ;;
+            -s|--style)        style="$1";       shift; n=$((n - 1)) ;;
+            -sm|--success_msg) success_msg="$1"; shift; n=$((n - 1)) ;;
+            -e|--error_msg)    error_msg="$1";   shift; n=$((n - 1)) ;;
             -*)
-                error "uninstall: unknown option: $1"
+                error "uninstall: unknown option: $arg"
                 return 1
                 ;;
             *)
-                packages+=("$1")
-                shift
+                set -- "$@" "$arg"
                 ;;
         esac
     done
 
-    if [[ ${#packages[@]} -eq 0 ]]; then
+    if [ $# -eq 0 ]; then
         error "Usage: uninstall <package1> [package2...] [--message MSG] [--style STYLE]"
         return 1
     fi
 
-    [[ -z "$message" ]] && message="Uninstalling ${packages[*]}"
-    [[ -z "$success_msg" ]] && success_msg="Packages removed"
-    [[ -z "$error_msg" ]] && error_msg="Failed to remove packages"
+    [ -z "$message" ] && message="Uninstalling $*"
+    [ -z "$success_msg" ] && success_msg="Packages removed"
+    [ -z "$error_msg" ] && error_msg="Failed to remove packages"
 
-    if [[ $EUID -ne 0 && "$(uname -s)" != "Darwin" ]]; then
-        if command -v sudo &>/dev/null; then
+    if [ "$(id -u)" -ne 0 ] && [ "$(uname -s)" != "Darwin" ]; then
+        if command -v sudo >/dev/null 2>&1; then
             warn "Not running as root. Package removal may fail without elevated privileges."
         else
             warn "Not running as root and 'sudo' is not available. Package removal may fail."
         fi
     fi
 
-    if [[ "$(uname -s)" == "Darwin" ]] && command -v brew &> /dev/null; then
-        _uninstall_brew "${packages[@]}" &
-    elif command -v apt &> /dev/null; then
-        _uninstall_apt "${packages[@]}" &
-    elif command -v dnf &> /dev/null; then
-        _uninstall_dnf "${packages[@]}" &
-    elif command -v yum &> /dev/null; then
-        _uninstall_yum "${packages[@]}" &
-    elif command -v zypper &> /dev/null; then
-        _uninstall_zypper "${packages[@]}" &
-    elif command -v pacman &> /dev/null; then
-        _uninstall_pacman "${packages[@]}" &
-    elif command -v apk &> /dev/null; then
-        _uninstall_apk "${packages[@]}" &
-    elif command -v brew &> /dev/null; then
-        _uninstall_brew "${packages[@]}" &
+    local fn
+    if [ "$(uname -s)" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+        fn=_uninstall_brew
+    elif command -v apt >/dev/null 2>&1; then
+        fn=_uninstall_apt
+    elif command -v dnf >/dev/null 2>&1; then
+        fn=_uninstall_dnf
+    elif command -v yum >/dev/null 2>&1; then
+        fn=_uninstall_yum
+    elif command -v zypper >/dev/null 2>&1; then
+        fn=_uninstall_zypper
+    elif command -v pacman >/dev/null 2>&1; then
+        fn=_uninstall_pacman
+    elif command -v apk >/dev/null 2>&1; then
+        fn=_uninstall_apk
+    elif command -v brew >/dev/null 2>&1; then
+        fn=_uninstall_brew
     else
         error "Could not determine the primary package manager."
         error "Cannot proceed with dependency removal."
         return 1
     fi
 
-    monitor $! \
+    monitor \
         --style "$style" \
         --message "$message" \
         --success_msg "$success_msg" \
-        --error_msg "$error_msg"
+        --error_msg "$error_msg" \
+        -- "$fn" "$@"
 }
 
 # Function: _uninstall_apt
@@ -99,10 +104,6 @@ uninstall() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw apt output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - apt remove failed.
@@ -110,7 +111,7 @@ uninstall() {
 # Examples:
 #   _uninstall_apt nginx
 _uninstall_apt() {
-    apt remove -y "$@" >> "$VERBOSE_FILE" 2>&1
+    apt remove -y "$@"
 }
 
 # Function: _uninstall_dnf
@@ -118,10 +119,6 @@ _uninstall_apt() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw dnf output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - dnf remove failed.
@@ -129,7 +126,7 @@ _uninstall_apt() {
 # Examples:
 #   _uninstall_dnf nginx
 _uninstall_dnf() {
-    dnf remove -y "$@" >> "$VERBOSE_FILE" 2>&1
+    dnf remove -y "$@"
 }
 
 # Function: _uninstall_yum
@@ -137,10 +134,6 @@ _uninstall_dnf() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw yum output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - yum remove failed.
@@ -148,7 +141,7 @@ _uninstall_dnf() {
 # Examples:
 #   _uninstall_yum nginx
 _uninstall_yum() {
-    yum remove -y "$@" >> "$VERBOSE_FILE" 2>&1
+    yum remove -y "$@"
 }
 
 # Function: _uninstall_zypper
@@ -156,10 +149,6 @@ _uninstall_yum() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw zypper output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - zypper remove failed.
@@ -167,7 +156,7 @@ _uninstall_yum() {
 # Examples:
 #   _uninstall_zypper nginx
 _uninstall_zypper() {
-    zypper --non-interactive remove "$@" >> "$VERBOSE_FILE" 2>&1
+    zypper --non-interactive remove "$@"
 }
 
 # Function: _uninstall_pacman
@@ -175,10 +164,6 @@ _uninstall_zypper() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw pacman output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - pacman remove failed.
@@ -186,7 +171,7 @@ _uninstall_zypper() {
 # Examples:
 #   _uninstall_pacman nginx
 _uninstall_pacman() {
-    pacman -Rs --noconfirm "$@" >> "$VERBOSE_FILE" 2>&1
+    pacman -Rs --noconfirm "$@"
 }
 
 # Function: _uninstall_apk
@@ -194,10 +179,6 @@ _uninstall_pacman() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more package names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw apk output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - apk del failed.
@@ -205,7 +186,7 @@ _uninstall_pacman() {
 # Examples:
 #   _uninstall_apk nginx
 _uninstall_apk() {
-    apk del "$@" >> "$VERBOSE_FILE" 2>&1
+    apk del "$@"
 }
 
 # Function: _uninstall_brew
@@ -213,10 +194,6 @@ _uninstall_apk() {
 #
 # Arguments:
 #   $@ - packages (string, required): One or more formula names to remove.
-#
-# Globals:
-#   VERBOSE_FILE (write): Raw brew output is appended here.
-#
 # Returns:
 #   0 - All packages removed successfully.
 #   1 - brew uninstall failed.
@@ -224,5 +201,5 @@ _uninstall_apk() {
 # Examples:
 #   _uninstall_brew jq
 _uninstall_brew() {
-    _brew uninstall "$@" >> "$VERBOSE_FILE" 2>&1
+    _brew uninstall "$@"
 }

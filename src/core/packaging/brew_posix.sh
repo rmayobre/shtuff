@@ -18,19 +18,19 @@
 # Examples:
 #   _brew install jq
 _brew() {
-    local brew_bin
+    local brew_bin owner
     brew_bin="$(command -v brew)" || { error "Homebrew (brew) was not found."; return 1; }
 
-    if [[ $EUID -ne 0 ]]; then
+    if [ "$(id -u)" -ne 0 ]; then
         "$brew_bin" "$@"
         return $?
     fi
 
-    local owner="${SUDO_USER:-}"
-    if [[ -z "$owner" || "$owner" == "root" ]]; then
+    owner="${SUDO_USER:-}"
+    if [ -z "$owner" ] || [ "$owner" = "root" ]; then
         owner="$(ls -ld "$brew_bin" 2>/dev/null | awk '{print $3}')"
     fi
-    if [[ -z "$owner" || "$owner" == "root" ]]; then
+    if [ -z "$owner" ] || [ "$owner" = "root" ]; then
         error "Homebrew cannot run as root and no non-root owner was found. Re-run as a normal user."
         return 1
     fi

@@ -134,14 +134,13 @@ _gpu_detect_vendor() {
 }
 
 # _gpu_install_on_host
-# Runs `install` for the given package list on the host, wrapped in a monitor.
+# Runs `install` for the given package list on the host (install shows its own indicator).
 _gpu_install_on_host() {
     local style="$1"
     shift
     local -a pkgs=("$@")
 
-    install "${pkgs[@]}" &
-    monitor $! \
+    install "${pkgs[@]}" \
         --style "$style" \
         --message "Installing GPU acceleration libraries" \
         --success_msg "GPU acceleration libraries installed successfully." \
@@ -190,14 +189,14 @@ INNER
             error "_gpu_install_in_container: container $container does not exist"
             return 1
         fi
-        pct exec "$container" -- bash -c "$install_cmd" > >(log_output) 2>&1 &
+        pct exec "$container" -- sh -c "$install_cmd" > >(log_output) 2>&1 &
         exec_pid=$!
     else
         if ! lxc-info -n "$container" &>/dev/null; then
             error "_gpu_install_in_container: container '$container' does not exist"
             return 1
         fi
-        lxc-attach -n "$container" -- bash -c "$install_cmd" > >(log_output) 2>&1 &
+        lxc-attach -n "$container" -- sh -c "$install_cmd" > >(log_output) 2>&1 &
         exec_pid=$!
     fi
 

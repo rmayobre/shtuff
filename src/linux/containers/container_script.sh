@@ -53,3 +53,22 @@ alias CONTAINER_SCRIPT='{ IFS= read -r -d "" script || true; } <<'"'"'CONTAINER_
 #   CONTAINER_SCRIPT_EOD
 # shellcheck disable=SC2142
 alias CONTAINER_SCRIPT_EOD=':'
+
+# Function: _container_sh_quote
+# Description: Prints a value wrapped in single quotes with embedded single quotes escaped, so it
+#              can be pasted into a script run by any POSIX shell (dash, BusyBox ash, bash).
+#              Replaces bash's printf '%q', whose $'...' output is not valid in ash.
+#
+# Arguments:
+#   $1 - value (string, required): The text to quote; may be empty or contain any characters.
+#
+# Returns:
+#   0 - Always.
+#
+# Examples:
+#   _container_sh_quote "it's a value"    # prints 'it'\''s a value'
+_container_sh_quote() {
+    printf "'"
+    printf '%s' "$1" | sed "s/'/'\\\\''/g"
+    printf "'"
+}

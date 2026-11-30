@@ -12,7 +12,8 @@ _Source: `src/core/networking/scan.sh`_
 Function: scan
 Description: Validates a port number and checks whether it is currently bound
              on the local host. Returns 0 if the port is valid and free,
-             1 if the port is in use, or 2 if the port number is invalid.
+             1 if the port is in use, 2 if the port number is invalid, or 3 if the
+             port status cannot be determined on this system.
 
 Arguments:
   --port PORT (integer, required): Port number to check (1–65535).
@@ -26,6 +27,7 @@ Returns:
   0 - Port number is valid and is not currently in use.
   1 - Port is valid but is already bound (in use) on the host.
   2 - Invalid arguments or port number out of range (not 1–65535).
+  3 - Cannot tell: none of ss, /proc/net/tcp, lsof or netstat is available.
 
 Examples:
   scan --port 8080

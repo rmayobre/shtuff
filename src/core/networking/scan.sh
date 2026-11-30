@@ -3,7 +3,8 @@
 # Function: scan
 # Description: Validates a port number and checks whether it is currently bound
 #              on the local host. Returns 0 if the port is valid and free,
-#              1 if the port is in use, or 2 if the port number is invalid.
+#              1 if the port is in use, 2 if the port number is invalid, or 3 if the
+#              port status cannot be determined on this system.
 #
 # Arguments:
 #   --port PORT (integer, required): Port number to check (1–65535).
@@ -17,6 +18,7 @@
 #   0 - Port number is valid and is not currently in use.
 #   1 - Port is valid but is already bound (in use) on the host.
 #   2 - Invalid arguments or port number out of range (not 1–65535).
+#   3 - Cannot tell: none of ss, /proc/net/tcp, lsof or netstat is available.
 #
 # Examples:
 #   scan --port 8080
@@ -58,27 +60,51 @@ function scan {
     fi
 
     if [[ "$dry_run" == "true" ]]; then
-        echo "[DRY RUN] check if port $port is bound on localhost (via ss or /proc/net/tcp)"
+        echo "[DRY RUN] check if port $port is bound on localhost (via ss, /proc/net/tcp, lsof or netstat)"
         return 0
     fi
 
     debug "scan: checking port $port"
 
+    # Each check prints nothing and returns 0 when the port is in use, 1 when it is free.
+    # The first tool that exists is used; a missing tool never counts as "free".
+    local in_use=""
     if command -v ss &>/dev/null; then
-        if ss -tlnp 2>/dev/null | awk 'NR>1{print $4}' | grep -qE "(^|:)${port}$"; then
-            debug "scan: port $port is in use (via ss)"
-            return 1
+        if ss -tln 2>/dev/null | awk 'NR>1{print $4}' | grep -qE "(^|[:.])${port}$"; then
+            in_use="ss"
         fi
     elif [[ -r /proc/net/tcp || -r /proc/net/tcp6 ]]; then
-        local hex_port
+        # Only LISTEN sockets (state 0A) whose LOCAL port matches. A plain grep for the
+        # port also matched remote-address columns and established connections.
+        local hex_port proc_file
+        local -a proc_files=()
         hex_port=$(printf "%04X" "$port")
-        if grep -qi ": *[0-9A-Fa-f]*:${hex_port} " /proc/net/tcp /proc/net/tcp6 2>/dev/null; then
-            debug "scan: port $port is in use (via /proc/net/tcp)"
-            return 1
+        # tcp6 is absent when IPv6 is disabled, and some awks abort on a missing file.
+        for proc_file in /proc/net/tcp /proc/net/tcp6; do
+            [[ -r "$proc_file" ]] && proc_files+=("$proc_file")
+        done
+        if awk -v hp="$hex_port" 'FNR>1 && $4=="0A" { n=split($2,a,":"); if (toupper(a[n])==hp) f=1 } END { exit !f }' \
+            "${proc_files[@]}" 2>/dev/null; then
+            in_use="/proc/net/tcp"
+        fi
+    elif command -v lsof &>/dev/null; then
+        # macOS and others without ss or /proc.
+        if lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | grep -q .; then
+            in_use="lsof"
+        fi
+    elif command -v netstat &>/dev/null; then
+        # BusyBox and BSD netstat: local address is column 4, state is the last column.
+        if netstat -an 2>/dev/null | awk -v p="$port" '$NF=="LISTEN" && $4 ~ ("[.:]" p "$") { f=1 } END { exit !f }'; then
+            in_use="netstat"
         fi
     else
-        warn "scan: neither 'ss' nor /proc/net/tcp is available; cannot verify port status"
-        return 0
+        warn "scan: none of ss, /proc/net/tcp, lsof or netstat is available; cannot verify port status"
+        return 3
+    fi
+
+    if [[ -n "$in_use" ]]; then
+        debug "scan: port $port is in use (via $in_use)"
+        return 1
     fi
 
     debug "scan: port $port is available"

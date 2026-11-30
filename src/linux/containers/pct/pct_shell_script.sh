@@ -99,7 +99,11 @@ function pct_shell_script {
         local env_header=""
         local pair
         for pair in "${env_vars[@]}"; do
-            env_header+="export $(printf '%q=%q' "${pair%%=*}" "${pair#*=}")"$'\n'
+            if ! [[ "${pair%=*}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+                error "pct_shell_script: invalid environment variable name: '${pair%%=*}'"
+                return 1
+            fi
+            env_header+="export ${pair%%=*}=$(_container_sh_quote "${pair#*=}")"$'\n'
         done
         if [[ "$content" == '#!'* ]]; then
             local first_line="${content%%$'\n'*}"
@@ -110,7 +114,7 @@ function pct_shell_script {
         fi
     fi
 
-    local tmp_file="/tmp/shtuff_shell_script_$$.sh"
+    local tmp_file="${TMPDIR:-/tmp}/shtuff_shell_script.XXXXXX"
 
     if [[ "$dry_run" == "true" ]]; then
         echo "[DRY RUN] printf '%s' <content> > \"$tmp_file\""
@@ -133,6 +137,10 @@ function pct_shell_script {
         return 2
     fi
 
+    tmp_file="$(mktemp "${TMPDIR:-/tmp}/shtuff_shell_script.XXXXXX")" || {
+        error "pct_shell_script: could not create a temporary file"
+        return 1
+    }
     debug "pct_shell_script: writing content to temp file '$tmp_file'"
     printf '%s' "$content" > "$tmp_file" || {
         error "pct_shell_script: failed to write temporary file '$tmp_file'"

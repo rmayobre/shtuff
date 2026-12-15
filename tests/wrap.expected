@@ -1,0 +1,7 @@
+words split: 3
+exit code kept: 3
+args: 4
+  [one two]
+  []
+  [*]
+  [three]

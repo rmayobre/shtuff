@@ -1,0 +1,121 @@
+# shellcheck shell=dash
+# shtuff: the root file that scripts source (specs 001 and 002).
+#
+#   . /path/to/shtuff
+#
+# Plain POSIX sh, because it runs before the interpreter is known. It detects the
+# interpreter and the platform, sources the shared modules in lib/ in a fixed order,
+# sources the matching flavor from flavors/ last, and then runs the one
+# initialization step. It holds no feature logic.
+
+# Function: (initialization)
+# Description: Detects the interpreter and platform, loads the framework, and runs setup.
+# Settings:
+#   SHTUFF_HOME (path, default: found automatically in bash and zsh): The folder that
+#     holds this file. Required in dash, BusyBox ash, and other POSIX shells, which
+#     cannot find the path of a sourced file.
+# Globals:
+#   SHTUFF_INTERPRETER (write): The flavor in use: bash, zsh, or ash.
+#   SHTUFF_PLATFORM (write): linux, macos, or unix (any other system, which behaves
+#     like macos for now).
+# Returns:
+#   0 - Loaded
+#   1 - The framework could not be loaded. A script exits; an interactive shell returns.
+
+# --- Interpreter (spec 001) ---------------------------------------------------
+# Based on the shells' own version variables, never on $0. The version stays internal.
+_shtuff_notice=""
+_shtuff_notice_level=""
+if [ -n "${BASH_VERSION:-}" ]; then
+    _shtuff_version=${BASH_VERSION%%[!0-9.]*}
+    _shtuff_minor=${_shtuff_version#*.}
+    _shtuff_minor=${_shtuff_minor%%.*}
+    if [ "${_shtuff_version%%.*}" -gt 4 ] || { [ "${_shtuff_version%%.*}" -eq 4 ] && [ "$_shtuff_minor" -ge 2 ]; }; then
+        # shellcheck disable=SC2034 # Read by the shared modules and by scripts.
+        SHTUFF_INTERPRETER=bash
+    else
+        SHTUFF_INTERPRETER=ash
+        _shtuff_notice_level=warn
+        _shtuff_notice="shtuff: bash ${_shtuff_version%.*} is older than 4.2, using the basic POSIX flavor; use a newer bash or zsh"
+    fi
+elif [ -n "${ZSH_VERSION:-}" ]; then
+    _shtuff_version=${ZSH_VERSION%%[!0-9.]*}
+    if [ "${_shtuff_version%%.*}" -ge 5 ]; then
+        SHTUFF_INTERPRETER=zsh
+    else
+        SHTUFF_INTERPRETER=ash
+        _shtuff_notice_level=warn
+        _shtuff_notice="shtuff: zsh ${_shtuff_version} is older than 5.0, using the basic POSIX flavor; use a newer bash or zsh"
+    fi
+else
+    SHTUFF_INTERPRETER=ash
+    _shtuff_version=""
+    _shtuff_notice_level=debug
+    if [ -n "${BB_ASH_VERSION:-}" ]; then
+        _shtuff_notice="shtuff: using the ash flavor (detected: busybox ash)"
+    else
+        _shtuff_notice="shtuff: using the ash flavor (detected: a POSIX shell)"
+    fi
+fi
+
+# --- Platform (spec 002) ------------------------------------------------------
+# shellcheck disable=SC2034 # Read by the shared modules and by scripts.
+case "$(uname -s 2>/dev/null)" in
+    Linux) SHTUFF_PLATFORM=linux ;;
+    Darwin) SHTUFF_PLATFORM=macos ;;
+    *) SHTUFF_PLATFORM=unix ;;
+esac
+
+# --- Where the framework lives ------------------------------------------------
+# Stops loading with an error: exit in a script, return in an interactive shell (spec 003).
+_shtuff_fail() {
+    printf '%s\n' "$1" >&2
+}
+
+if [ -z "${SHTUFF_HOME:-}" ]; then
+    if [ -n "${BASH_VERSION:-}" ]; then
+        # shellcheck disable=SC3028,SC3054 # bash only: the path of the file being sourced.
+        _shtuff_self=${BASH_SOURCE[0]}
+    elif [ -n "${ZSH_VERSION:-}" ]; then
+        # zsh only, inside eval so that other shells never parse it.
+        eval '_shtuff_self=${(%):-%x}'
+    else
+        _shtuff_self=""
+    fi
+    if [ -n "$_shtuff_self" ]; then
+        SHTUFF_HOME=$(unset CDPATH && cd -- "$(dirname -- "$_shtuff_self")" && pwd -P)
+    fi
+fi
+if [ -z "${SHTUFF_HOME:-}" ] || [ ! -f "$SHTUFF_HOME/lib/logging.sh" ]; then
+    if [ -z "${SHTUFF_HOME:-}" ]; then
+        _shtuff_fail "shtuff: cannot find the framework folder: set SHTUFF_HOME to the folder that holds the shtuff file before sourcing it (required in dash and ash)"
+    else
+        _shtuff_fail "shtuff: SHTUFF_HOME is $SHTUFF_HOME, but that folder has no lib/logging.sh; set it to the folder that holds the shtuff file"
+    fi
+    case $- in
+        *i*) return 1 ;;
+        *) exit 1 ;;
+    esac
+fi
+
+# --- Registering shared functions (spec 002) ----------------------------------
+# Records the name of a public shared function, so the flavor can wrap it later.
+_export() {
+    _shtuff_exports="${_shtuff_exports:-} $1"
+}
+
+# --- Loading ------------------------------------------------------------------
+# Shared modules in a fixed order, then the flavor last so its definitions win.
+for _shtuff_module in logging task package file prompts util; do
+    # shellcheck disable=SC1090 # The path is only known at run time.
+    . "$SHTUFF_HOME/lib/$_shtuff_module.sh"
+done
+# shellcheck disable=SC1090 # The path is only known at run time.
+. "$SHTUFF_HOME/flavors/$SHTUFF_INTERPRETER.sh"
+
+# --- Initialization -----------------------------------------------------------
+# The one setup step, run after the flavor has loaded. Logging setup and the
+# detection notice join it when spec 003 is built.
+_wrap_exports
+
+unset _shtuff_module _shtuff_self _shtuff_version _shtuff_minor

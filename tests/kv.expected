@@ -1,0 +1,44 @@
+keys in order:
+web-tools
+my.app
+a]b
+with space
+$dollar
+it's
+*
+back\slash
+
+get my.app: replaced (exit 0)
+other store: another store
+get missing: exit 1
+unset: exit 0
+unset missing: exit 0
+keys after unset:
+web-tools
+my.app
+a]b
+$dollar
+it's
+*
+back\slash
+
+values after unset:
+[web-tools] = [value of web-tools]
+[my.app] = [replaced]
+[a]b] = [value of a]b]
+[$dollar] = [value of $dollar]
+[it's] = [value of it's]
+[*] = [value of *]
+[back\slash] = [value of back\slash]
+[] = [value of ]
+re-added key goes last: with space
+multi-line value:
+line one
+line two
+empty store: []
+usage errors:
+  bad store name: 64
+  newline in key: 64
+  missing value: 64
+  get without args: 64
+  list bad store: 64

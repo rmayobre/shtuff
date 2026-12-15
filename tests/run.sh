@@ -128,6 +128,9 @@ if [ -n "$built_file" ]; then
     SHTUFF_ROOT=$(unset CDPATH && cd -- "$(dirname -- "$built_file")" && pwd -P)/$(basename -- "$built_file")
 else
     SHTUFF_ROOT=$REPO_DIR/shtuff
+    # dash and ash cannot find the folder of a sourced file, so name it (spec 002).
+    SHTUFF_HOME=$REPO_DIR
+    export SHTUFF_HOME
 fi
 export SHTUFF_ROOT
 
@@ -269,31 +272,37 @@ kill_tree() {
     done
 }
 
-# Runs a command in the background with a time limit. Sets run_status to its exit
-# code, or to "timeout" if it was ended. A watchdog checks once a second.
+# Runs a command with a time limit. Sets run_status to its exit code, or to "timeout"
+# if it was ended. The command runs in the foreground, because a background job starts
+# with Ctrl-C ignored, and a shell cannot trap a signal ignored on entry (tests of traps
+# would break). A background watchdog checks once a second and ends the whole process
+# tree when the limit passes.
 run_with_limit() {
     rl_limit=$1
     rl_marker=$2
+    rl_pidfile=$2.pid
     shift 2
-    "$@" &
-    rl_pid=$!
+    rm -f "$rl_pidfile"
     (
         rl_elapsed=0
         while [ "$rl_elapsed" -lt "$rl_limit" ]; do
             sleep 1
-            kill -0 "$rl_pid" 2>/dev/null || exit 0
             rl_elapsed=$((rl_elapsed + 1))
         done
+        rl_pid=$(cat "$rl_pidfile" 2>/dev/null)
+        [ -n "$rl_pid" ] || exit 0
         : > "$rl_marker"
         kill_tree TERM "$rl_pid"
         sleep "$GRACE_SECONDS"
         kill_tree KILL "$rl_pid"
     ) &
     rl_watchdog=$!
-    # The shell may report "Terminated" for a job it ended; that is noise here.
-    wait "$rl_pid" 2>/dev/null
+    # shellcheck disable=SC2016 # $$ and "$@" belong to the inner shell.
+    sh -c 'echo "$$" >"$0"; exec "$@"' "$rl_pidfile" "$@"
     run_status=$?
-    kill "$rl_watchdog" 2>/dev/null
+    rm -f "$rl_pidfile"
+    kill_tree TERM "$rl_watchdog"
+    # The shell may report "Terminated" for the watchdog it ended; that is noise here.
     wait "$rl_watchdog" 2>/dev/null
     [ -f "$rl_marker" ] && run_status=timeout
     return 0
@@ -415,6 +424,11 @@ run_checks() {
         fi
     else
         printf 'check    %-28s %s\n' "exports" "skipped (no lib/ yet)"
+    fi
+    if [ -d "$REPO_DIR/flavors" ]; then
+        if ! sh "$TESTS_DIR/check-overrides.sh" "$REPO_DIR/flavors" "$TESTS_DIR"; then
+            checks_failed=1
+        fi
     fi
 }
 

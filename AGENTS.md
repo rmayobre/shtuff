@@ -80,7 +80,7 @@ docs, `release.yml`) stays in place until its replacement exists. See "Legacy v1
 - Commit once per spec, on the working branch, with a clear message. Do not push or open
   pull requests unless the maintainer asks.
 - Never run real package installs or destructive file tests on a development machine. Use
-  dry run. Real installs and the `remove /` test run only in disposable CI containers.
+  dry run. Real installs and the `delete /` test run only in disposable CI containers.
 - Out of scope for 2.0.0: `containers`, `gpu`, `networking`, `systemd`, and `set_locale`.
   They belong to a later effort (spec 010).
 

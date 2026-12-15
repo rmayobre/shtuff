@@ -17,7 +17,7 @@ Read from the public repo rmayobre/shtuff:
 | --- | --- |
 | `logging/log.sh` | Spec 003 |
 | `packaging/*` | Spec 006 |
-| `utils/copy`, `delete`, `move` | Spec 007 (`copy`, `remove`, `move`) |
+| `utils/copy`, `delete`, `move` | Spec 007 (`copy`, `delete`, `move`) |
 | `utils/monitor`, `progress`, `stop`, `graphics/draw_loading_indicator` | Spec 004 (`task`, `async`, `await`) |
 | `prompts/*` | Spec 008 (same four names) |
 | `utils/download` | Parked: a separate network spec |

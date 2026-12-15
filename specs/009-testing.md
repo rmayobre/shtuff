@@ -123,9 +123,9 @@ Confirmed by the user:
 ## Testing file operations safely
 Confirmed by the user:
 - **Every file test runs in a fresh temporary directory.** The runner creates it, runs the test inside it, and removes it afterwards. A test never touches anything outside it.
-- **Protected paths are tested with `SHTUFF_REMOVE_PROTECTED` (spec 007).** A test adds a path inside the temporary directory, then checks that `remove --recursive` on that path, and on its parent, is refused with exit code 2 and that nothing was deleted.
+- **Protected paths are tested with `SHTUFF_DELETE_PROTECTED` (spec 007).** A test adds a path inside the temporary directory, then checks that `delete --recursive` on that path, and on its parent, is refused with exit code 2 and that nothing was deleted.
 - **The home rule is tested with `HOME` pointed at the temporary directory,** so the built-in "home is protected" rule runs against a safe stand-in.
-- **The real `/` is tested only in the disposable CI containers,** never on a developer machine. A test that `remove --recursive /` is refused would be destructive if the rule had a bug, and a throwaway container makes that harmless.
+- **The real `/` is tested only in the disposable CI containers,** never on a developer machine. A test that `delete --recursive /` is refused would be destructive if the rule had a bug, and a throwaway container makes that harmless.
 
 ## ShellCheck
 Confirmed by the user:

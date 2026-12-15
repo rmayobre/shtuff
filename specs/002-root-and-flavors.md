@@ -26,6 +26,11 @@ tests/              # parity tests (spec 009)
 - The root file detects the interpreter (spec 001) and the platform (below), sources the shared modules in `lib/` first, and then sources the matching flavor file last.
 - The flavor file loads last so that anything it overrides wins, since the last definition of a function wins.
 
+### Finding the framework folder
+- The root file needs the folder it lives in to source `lib/` and `flavors/`. bash and zsh can tell a sourced file its own path, but dash, BusyBox ash, and other POSIX shells cannot, and a relative path in `.` is resolved from the caller's working directory, not from the root file.
+- So the setting `SHTUFF_HOME` names the folder that holds the root file. It is required in the ash flavor's shells and optional in bash and zsh, which find the folder themselves. If it is missing in a shell that needs it, or names a folder without the framework, sourcing stops with an error that says what to set: exit 1 in a script, return 1 in an interactive shell, as in spec 003. Confirmed by the user.
+- The single built file (spec 011) contains everything, so it does not need `SHTUFF_HOME`.
+
 ### Load order
 - The root file sources a fixed list of shared modules, in order: `logging.sh`, `task.sh`, `package.sh`, `file.sh`, `prompts.sh`, `util.sh` (general helpers such as `for_each`, spec 008). Logging comes first because every other module logs, and `task.sh` comes before the modules that use it. The user chose the fixed list and confirmed the order. Because modules only define functions when they load, the order matters mostly for readability and for catching a missing dependency at the first call. Adding a module means adding it to the list.
 - The flavor file loads after all the shared modules.
@@ -33,9 +38,9 @@ tests/              # parity tests (spec 009)
 - Anything that has to run at startup, such as choosing the log file path, runs in a single initialization step in the root file, after the flavor has loaded. The user agreed to this plan.
 - The root file never contains feature logic beyond detection and dispatch.
 - The flavors are:
-  - bash flavor (bash 4.0+)
+  - bash flavor (bash 4.2+, spec 001)
   - zsh flavor, which also covers macOS
-  - ash flavor, which is the basic POSIX flavor: it uses only POSIX sh features and is the automatic fallback for any unsupported interpreter or a bash older than 4.0
+  - ash flavor, which is the basic POSIX flavor: it uses only POSIX sh features and is the automatic fallback for any unsupported interpreter or a bash older than 4.2
 
 ## Shared code and flavors
 The goal is to use native features without writing everything three times.
@@ -43,9 +48,9 @@ The goal is to use native features without writing everything three times.
 - **Primitives are the default way for a flavor to differ.** A flavor file provides a short, fixed list of small building blocks that the shared code calls, such as storing key-value pairs (an associative array in bash and zsh, a workaround in ash), checking whether a process is alive, collecting an exit status, and redrawing the indicator line (spec 004). Native features are used inside these primitives.
 - **A flavor may override a whole shared function, but only as an exception that has to be justified.** First ask whether the need can become a primitive. Only when the whole function really has to differ does it become an override.
 - **Every override is visible and tested.**
-  - It carries a comment naming the shared function it replaces and why.
+  - It carries a comment naming the shared function it replaces and why, in the form `# override: <name> — <reason>`. Confirmed by the user.
   - A parity test covers it, comparing its results against the shared version on the same inputs.
-  - A check fails if an override has no matching test.
+  - A check fails if an override has no matching test. The test is `tests/override-<name>.sh`. Confirmed by the user.
 - The reason for the guardrails is drift: an override puts the same behavior in two places, and the copies can quietly diverge. The shared version can also become dead code on the flavor that overrides it, and an override can break when shared helpers it calls change.
 
 ## Primitives (draft)
@@ -74,7 +79,7 @@ Primitives are private functions (underscore-prefixed, spec 005) that every flav
 - Decision: the user expects few entries, since scripts mostly set up environments and install software, and prefers easier-to-manage code over speed unless the slowness becomes significant. Revisit if the scan proves slow.
 
 ### Traps
-- `_get_trap <signal>` prints the command currently set for the signal, or nothing if none is set, and returns 0. `_set_trap <signal> <command>` sets it. Both hide the differences in how shells print and quote trap commands, so chaining (spec 004) can run the user's trap after the framework's.
+- `_get_trap <signal>` stores the command currently set for the signal in the private variable `_shtuff_trap`, or an empty string if none is set, and returns 0. It does not print it, because a caller would capture printed output with `$(...)`, which runs in a subshell, and a subshell starts with no traps in dash, zsh, and BusyBox ash. This follows the handle variable of `async` (spec 004). Confirmed by the user. `_set_trap <signal> <command>` sets it. Both hide the differences in how shells print and quote trap commands, so chaining (spec 004) can run the user's trap after the framework's.
 - Signals are given by name without the `SIG` prefix: `EXIT`, `INT`, `TERM`, `HUP`. `_get_trap` returns 0 whether or not a command is set. `_set_trap` returns 0, or 64 for an invalid signal name. Confirmed by the user.
 
 ### Time
@@ -108,7 +113,7 @@ Platform differences are handled in shared code that branches on `SHTUFF_PLATFOR
 
 ## Platform
 Interpreter and platform are different axes, so platform is not a second set of flavor files. That would multiply the files: bash on Linux, bash on macOS, zsh on macOS, and so on.
-- The framework detects the operating system once, when it is sourced, as Linux or macOS, and exposes it in a variable, like the interpreter in spec 001. The variable is `SHTUFF_PLATFORM`, with the values `linux` and `macos`.
+- The framework detects the operating system once, when it is sourced, as Linux or macOS, and exposes it in a variable, like the interpreter in spec 001. The variable is `SHTUFF_PLATFORM`, with the values `linux`, `macos`, and `unix`. `unix` covers any other system (detected with `uname -s`), such as FreeBSD, and behaves like `macos` until a difference is found. Confirmed by the user.
 - Shared code and primitives branch on that variable where a difference matters. The real gaps are small and specific, such as GNU versus BSD flags for `cp`, `mv`, and `stat`, and where a temporary directory lives.
 - **No distro-specific files.** Checking for a capability is more reliable than checking for a name. Package detection already handles the distribution differences, since it picks `apt-get`, `dnf`, or `brew` from what is installed instead of from a distribution name (spec 006).
 - A separate file per platform makes sense only if the differences grow large.

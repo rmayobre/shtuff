@@ -2,7 +2,7 @@
 
 The single place for agent guidance in this repository. `CLAUDE.md` only points here.
 
-shtuff is a shell framework that makes scripts portable across bash 4.0+, zsh 5.0+, and
+shtuff is a shell framework that makes scripts portable across bash 4.2+, zsh 5.0+, and
 ash/dash (POSIX sh), with one API for logging, task monitoring, package management, file
 operations, and prompts. Version 2.0.0 is a rewrite. It is a new major version with no
 backward-compatibility promise for scripts written against v1 (spec 010).

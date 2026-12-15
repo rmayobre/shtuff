@@ -24,6 +24,8 @@ Confirmed by the user.
 tests/run.sh [--shell NAME]... [--install] [--built FILE] [--timeout SECONDS] [TEST...]
 ```
 
+- **What counts as a test:** a top-level `tests/NAME.sh` with a `NAME.expected`, `NAME.expected.SHELL`, or `NAME.steps` file beside it. Other files in `tests/`, such as the runner, the helpers, and `ci/`, are not tests. Confirmed by the user.
+- **A test's exit code counts:** a test that exits non-zero fails, even if its output matches. A test prints the exit codes it wants checked and ends with 0. Confirmed by the user.
 - **Which tests:** with no test names, every test in `tests/`. Naming tests runs only those. `--install` adds the tests in `tests/install/`.
 - **Which shells:** by default every installed interpreter (bash, zsh, dash, BusyBox ash). `--shell NAME`, which can be repeated, limits the run to those shells. The runner reports which shells it ran and which it skipped.
 - **What is tested:** the source tree by default, or `--built FILE` for the single built file (spec 011). The runner gives each test the path to what it should load in `SHTUFF_ROOT`, and the test starts with `. "$SHTUFF_ROOT"`.
@@ -54,7 +56,7 @@ Confirmed by the user. The runner passes each test's output through a fixed set 
 | A log timestamp, such as `2026-12-11 08:05:00 -0500` (spec 003) | `<TIME>` |
 | The per-test temporary directory path | `<TMP>` |
 | The log file path, including its timestamp and process ID name | `<LOG>` |
-| Any other process ID a test prints on purpose | `<PID>` |
+| Any other process ID a test prints on purpose, written as `pid=1234` (only that form is replaced) | `pid=<PID>` |
 | The flavor name the framework picked (`bash`, `zsh`, or `ash`; dash and BusyBox are both `ash`, spec 001) | `<SHELL>` |
 
 - This list is the complete set. The expected files contain the placeholders. A test that prints something else that varies, such as a duration, is rewritten so it does not print it. The runner does not gain a rule for one test.
@@ -64,6 +66,7 @@ Confirmed by the user. The runner passes each test's output through a fixed set 
 Confirmed by the user.
 - **Per-shell expected files.** If `tests/NAME.expected.SHELL` exists, the runner compares that shell's output with it and ignores `NAME.expected`. The shell names are `bash`, `zsh`, `dash`, and `busybox`.
 - **They are allowed only where the difference is the point of the test:** detection and fallback tests (spec 001) and the justified overrides of spec 002. The runner's summary lists every test that uses one, so a reviewer sees them.
+- **The flavor name is replaced as a whole word everywhere,** so a message such as `use a newer bash` also reads `use a newer <SHELL>` under bash. Expected files are written that way. Confirmed by the user.
 - **`<SHELL>` stands for the flavor name, not the shell name** (see the table above), so a test that prints `SHTUFF_INTERPRETER` needs no per-shell file. The bash 3.2 fallback test runs only in its own CI job, so it has a plain expected file that says `ash`.
 
 ## Time limit per test
@@ -115,7 +118,7 @@ These fail the run, not just a single test:
 ## Interpreters in CI
 Confirmed by the user:
 - **bash, newest:** the runner's own bash (5.x) in the fast job on every push.
-- **bash 4.0, the minimum:** the official `bash` image on Docker Hub, which is meant for testing scripts against different bash versions. Its tag list was not checked for 4.0, so if the tag is gone the workflow builds bash 4.0 from source.
+- **bash 4.2, the minimum (spec 001):** the official `bash` image on Docker Hub, which is meant for testing scripts against different bash versions. Its tag list was not checked for 4.2, so if the tag is gone the workflow builds bash 4.2 from source.
 - **bash 3.2, which must fall back:** the same image. The test checks that the framework selects the ash flavor and prints the warning (spec 001).
 - **zsh:** installed from the package manager on the Ubuntu runner, plus the system zsh on the macOS job. The 5.0 minimum is a documented promise that is not tested on that exact version.
 - **dash and BusyBox ash:** dash from the package manager, and BusyBox ash from the `busybox` package or an Alpine container, because they differ in small ways.

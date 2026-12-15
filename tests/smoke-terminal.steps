@@ -1,0 +1,5 @@
+expect Name?
+send World
+expect Hello, World
+expect terminal: yes
+exit 3

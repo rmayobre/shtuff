@@ -121,7 +121,6 @@ these files does not break them. Remove each item when the new framework replace
   them; rerun it after changing a v1 header.
 - **Examples.** `examples/*.sh` are bash scripts that source the v1 entry points. Check
   them with `bash -n`, and with `shellcheck` when available.
-- **Tests.** `tests/file_operations_test.sh` and `tests/monitor_test.sh` test v1 and have
-  no expected-output files.
+- **Tests.** v1 has no tests left. Its old tests were removed with the 2.0.0 runner.
 - **Release.** `.github/workflows/release.yml` builds the v1 tarball on a `v*` tag. Leave
   it alone until spec 011 replaces it.

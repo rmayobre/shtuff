@@ -65,6 +65,7 @@ Primitives are private functions (underscore-prefixed, spec 005) that every flav
 | `_quiet_jobs` | Suppress job-control notices such as `[1] 1234` and `Done` | Different shell options in bash and zsh, which matters when the framework is sourced into an interactive shell | `async` and `await` (004) |
 | `_read_secret` | Read one line from the terminal without showing the typing, and print it | Bash and zsh use their own `read -s`. Ash has none, so it turns echo off with `stty`, reads, and restores the terminal. | `question --secret` (spec 008) |
 | `_wrap_exports` | Wrap every recorded shared function (the names `_export` recorded) | No-op in bash and ash. In zsh it creates the sh-emulation wrapper, skipping names the flavor overrides. | Initialization step (this spec) |
+| `_restore_user_settings` | Put back the user's own shell settings just before a user command runs | No-op in bash and ash. In zsh it restores the options that the sh-emulation wrapper saved when the outermost framework function was entered. Added with spec 004, confirmed by the user. | `task` and `async` (004), `for_each` (008) |
 
 - The lists of package names inside a definition are stored as delimited strings in the key-value store, so one primitive set covers them, and the ash flavor needs no array support.
 - Checking whether a process is alive (`kill -0`), collecting its exit status (`wait`), and redrawing a line (`printf` with a carriage return) are the same in every flavor, so they are shared code, not primitives. This corrects an earlier assumption in spec 004.
@@ -91,7 +92,8 @@ Primitives are private functions (underscore-prefixed, spec 005) that every flav
 ### Quiet jobs and the primitive list
 - `_quiet_jobs <command> [args...]` runs the command with the shell's job notices turned off, restores the setting afterwards, and returns the command's exit code. `async` launches its background process inside it, so `[1] 1234` and `Done` do not garble the indicator when the framework is sourced into an interactive shell. In a script the notices never appear and it changes nothing. Bash and ash use `set +m`, and zsh uses `no_monitor` and `no_notify`. Confirmed by the user.
 - Not yet tested in a real shell: whether suppressing the notices only during the launch also hides the later `Done` line. The pseudo-terminal tests (spec 009) check it, and the flavor adjusts if they show otherwise.
-- **The primitive list is complete for now.** Prompts need only `_read_secret` (spec 008). Anything new that differs between interpreters is added here, with a parity test, as a later change.
+- **The primitive list is complete for now.** `_restore_user_settings` was added when spec 004 was built, for the boundary rule above. Confirmed by the user.
+- (Original note:) Prompts need only `_read_secret` (spec 008). Anything new that differs between interpreters is added here, with a parity test, as a later change.
 
 ### Usage errors in primitives
 - Primitives are private, so a usage error in one is a bug in the framework, not a mistake by the script author. Each logs an error and returns 64, like the public functions (spec 005), so a test can catch the bug. Confirmed by the user: on a usage error a primitive logs an error and returns 64, like a public function.

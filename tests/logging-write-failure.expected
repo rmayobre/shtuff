@@ -3,3 +3,4 @@ shtuff: could not write to the log file <LOG>; messages now go to the terminal
 info still returns: 0
 <TIME> [WARN] later messages reach the stream
 script carried on
+shtuff: log incomplete, some messages were not written to <LOG>

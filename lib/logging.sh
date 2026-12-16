@@ -67,12 +67,15 @@ _write_log() {
         if ! { printf '%s\n' "$wl_line" >>"$SHTUFF_LOG_PATH"; } 2>/dev/null; then
             _shtuff_log_failed=1
             _print_to_stream "shtuff: could not write to the log file $SHTUFF_LOG_PATH; messages now go to the terminal"
+            # The note at the end of the script rides on the exit trap (spec 003).
+            _read_setting SHTUFF_TASK_TRAP chain chain own off
+            _install_task_traps "$_shtuff_setting"
         fi
     fi
 
     _read_setting SHTUFF_LOG_TERMINAL off on off
     wl_terminal=$_shtuff_setting
-    if [ "$wl_terminal" = on ] || [ "${_shtuff_log_failed:-0}" -eq 1 ]; then
+    if [ "$wl_terminal" = on ] || [ "${_shtuff_log_failed:-0}" -eq 1 ] || [ "${_shtuff_force_terminal:-0}" -eq 1 ]; then
         _read_setting SHTUFF_LOG_STREAM stderr stderr stdout
         wl_stream=$_shtuff_setting
         if [ "$wl_stream" = stdout ]; then

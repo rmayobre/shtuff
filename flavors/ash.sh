@@ -210,3 +210,8 @@ _run_posix() {
     eval 'emulate -L sh'
     "$@"
 }
+
+# Nothing to restore in this shell: the user's code already runs with its own settings.
+_restore_user_settings() {
+    return 0
+}

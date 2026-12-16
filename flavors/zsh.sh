@@ -1,6 +1,7 @@
 # zsh flavor (zsh 5.0 and newer): the private primitives from spec 002, as native zsh.
 # Loaded by the root file after the shared modules. These functions are not wrapped in
-# sh emulation, so they use zsh syntax and set the options they rely on locally.
+# sh emulation. Shared code calls them while sh emulation is on, so each one starts
+# with `emulate -L zsh` to run as native zsh until it returns.
 
 zmodload -F zsh/datetime b:strftime p:EPOCHSECONDS 2>/dev/null
 
@@ -12,6 +13,7 @@ typeset -gA _shtuff_kv_keys
 
 # Checks the store name and key shared by the key-value primitives.
 _check_kv_args() {
+    emulate -L zsh
     case "$1" in
         ''|*[!A-Za-z0-9_]*)
             error "$2: invalid store name: '$1' (use letters, digits, and underscores)"
@@ -25,6 +27,7 @@ _check_kv_args() {
 }
 
 _set_kv() {
+    emulate -L zsh
     [ $# -eq 3 ] || { error "_set_kv: expected STORE KEY VALUE"; return 64; }
     _check_kv_args "$1" _set_kv "$2" || return 64
     local slot="$1|$2"
@@ -35,6 +38,7 @@ _set_kv() {
 }
 
 _get_kv() {
+    emulate -L zsh
     [ $# -eq 2 ] || { error "_get_kv: expected STORE KEY"; return 64; }
     _check_kv_args "$1" _get_kv "$2" || return 64
     local slot="$1|$2"
@@ -43,6 +47,7 @@ _get_kv() {
 }
 
 _unset_kv() {
+    emulate -L zsh
     [ $# -eq 2 ] || { error "_unset_kv: expected STORE KEY"; return 64; }
     _check_kv_args "$1" _unset_kv "$2" || return 64
     local slot="$1|$2"
@@ -54,7 +59,10 @@ _unset_kv() {
     for name in "${(@k)_shtuff_kv_values}"; do
         [[ $name == "$slot" ]] || kept_values[$name]=${_shtuff_kv_values[$name]}
     done
-    _shtuff_kv_values=("${(@kv)kept_values}")
+    _shtuff_kv_values=()
+    for name in "${(@k)kept_values}"; do
+        _shtuff_kv_values[$name]=${kept_values[$name]}
+    done
     local line rest="${_shtuff_kv_keys[$1]}" kept=""
     while [[ -n $rest ]]; do
         line=${rest%%$'\n'*}
@@ -65,6 +73,7 @@ _unset_kv() {
 }
 
 _list_kv_keys() {
+    emulate -L zsh
     [ $# -eq 1 ] || { error "_list_kv_keys: expected STORE"; return 64; }
     _check_kv_args "$1" _list_kv_keys "" || return 64
     print -rn -- "${_shtuff_kv_keys[$1]}"
@@ -72,6 +81,7 @@ _list_kv_keys() {
 
 # Signals that can be trapped, by name without the SIG prefix (spec 002).
 _is_trap_signal() {
+    emulate -L zsh
     case "$1" in
         EXIT|HUP|INT|QUIT|ILL|TRAP|ABRT|BUS|FPE|USR1|SEGV|USR2|PIPE|ALRM|TERM|CHLD|CONT|TSTP|TTIN|TTOU|URG|XCPU|XFSZ|VTALRM|PROF|WINCH|SYS) return 0 ;;
     esac
@@ -79,9 +89,16 @@ _is_trap_signal() {
 }
 
 _get_trap() {
+    emulate -L zsh
     [ $# -eq 1 ] || { error "_get_trap: expected SIGNAL"; return 64; }
     _is_trap_signal "$1" || { error "_get_trap: invalid signal name: $1"; return 64; }
     _shtuff_trap=""
+    # A zsh function cannot see or change the script's own EXIT trap, so the framework
+    # keeps its EXIT command itself and runs it from the zshexit hook (see _set_trap).
+    if [[ $1 == EXIT ]]; then
+        _shtuff_trap=${_shtuff_zsh_exit_command:-}
+        return 0
+    fi
     local listing listing_file
     # `trap` must run in this shell: in a subshell zsh lists no traps. So its output
     # goes through a file.
@@ -103,15 +120,31 @@ _get_trap() {
 }
 
 _set_trap() {
+    emulate -L zsh
     [ $# -eq 2 ] || { error "_set_trap: expected SIGNAL COMMAND"; return 64; }
     _is_trap_signal "$1" || { error "_set_trap: invalid signal name: $1"; return 64; }
     # Without POSIX_TRAPS, an EXIT trap set inside a function would run when the
-    # function returns instead of when the script exits.
-    setopt localoptions posixtraps
+    # function returns instead of when the script exits. emulate -L turns on
+    # LOCAL_TRAPS, which would undo the trap when this function returns.
+    # A zsh function cannot set the script's EXIT trap: inside a function, EXIT means the
+    # end of that function. So EXIT is kept here and run from the zshexit hook, which
+    # zsh runs when the shell or subshell exits. Limit: zsh runs the script's own EXIT
+    # trap before that hook, and the framework cannot replace it.
+    if [[ $1 == EXIT ]]; then
+        if [[ $2 == - ]]; then
+            _shtuff_zsh_exit_command=""
+        else
+            _shtuff_zsh_exit_command=$2
+            (( ${zshexit_functions[(Ie)_run_zsh_exit_command]} )) || zshexit_functions+=(_run_zsh_exit_command)
+        fi
+        return 0
+    fi
+    unsetopt localtraps
     trap -- "$2" "$1"
 }
 
 _get_current_time() {
+    emulate -L zsh
     if [[ ${SHTUFF_LOG_TIMEZONE:-local} == utc ]]; then
         local TZ=UTC0
         strftime '%Y-%m-%d %H:%M:%S %z' "$EPOCHSECONDS"
@@ -121,29 +154,63 @@ _get_current_time() {
 }
 
 _sleep_short() {
+    emulate -L zsh
     sleep 0.1
 }
 
 _quiet_jobs() {
+    emulate -L zsh
     setopt localoptions no_monitor no_notify
     "$@"
 }
 
 _read_secret() {
+    emulate -L zsh
     local line
     IFS= read -rs line || return 1
     print -r -- "$line"
 }
 
+# The zshexit hook that runs the EXIT command kept by _set_trap.
+_run_zsh_exit_command() {
+    [[ -n ${_shtuff_zsh_exit_command:-} ]] && eval "$_shtuff_zsh_exit_command"
+}
+
 # Runs a function in sh emulation (spec 002). The emulation ends when this returns.
+# The outermost call saves the user's own options first, so that task and async can
+# restore them for the user's command (spec 002, boundary rule).
 _run_posix() {
-    emulate -L sh
-    "$@"
+    if (( ! ${_shtuff_posix_depth:-0} )); then
+        typeset -gA _shtuff_user_options
+        _shtuff_user_options=("${(@kv)options}")
+    fi
+    (( _shtuff_posix_depth = ${_shtuff_posix_depth:-0} + 1 ))
+    {
+        emulate -L sh
+        # emulate -L also turns on LOCAL_TRAPS, which would undo every trap a shared
+        # function sets when it returns.
+        unsetopt localtraps
+        "$@"
+    } always {
+        (( _shtuff_posix_depth-- ))
+    }
+}
+
+# Restores the user's own options, saved by _run_posix. Used in the background process
+# of async just before the user's command runs, so user code runs as native zsh.
+_restore_user_settings() {
+    (( ${+_shtuff_user_options} )) || return 0
+    local name
+    for name in "${(@k)_shtuff_user_options}"; do
+        options[$name]=${_shtuff_user_options[$name]} 2>/dev/null
+    done
+    return 0
 }
 
 # Wraps every function recorded by _export so it runs through _run_posix, except the
 # functions this flavor overrides, which are native zsh code.
 _wrap_exports() {
+    emulate -L zsh
     local name
     for name in ${=_shtuff_exports}; do
         (( ${+functions[$name]} )) || continue

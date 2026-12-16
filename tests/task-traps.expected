@@ -1,0 +1,15 @@
+--- chain: the script's EXIT trap still runs, after the framework's cleanup
+while pending: framework handler
+after await
+script exit trap
+--- a task never awaited is ended at exit
+<TIME> [WARN] A task was never awaited and was ended: sleep 30
+subshell ended
+straggler: ended
+--- own: the framework's handler cleans up
+<TIME> [WARN] A task was never awaited and was ended: sleep 30
+--- off sets no traps; close_async_processes cleans up by hand
+trap with off: []
+<TIME> [WARN] A task was never awaited and was ended: sleep 30
+after close: ended
+bad trap value: 64

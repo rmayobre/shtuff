@@ -1,5 +1,6 @@
 # Spec 003: a write that fails mid-run does not stop the script. One error goes to the
-# log stream, and later messages go there too, even with terminal output off.
+# log stream, later messages go there too, even with terminal output off, and a note
+# at the end says the log is incomplete.
 # shellcheck disable=SC1090 # The runner gives the path to the framework.
 . "$SHTUFF_ROOT"
 info "written to the file"

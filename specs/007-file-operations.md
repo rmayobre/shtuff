@@ -23,10 +23,10 @@ Provide a consistent API for common file operations that behaves the same on eve
 Only `copy` and `move` run through `task` (spec 004), because file size actually determines how long they take, so the user sees the indicator and status message. `write`, `create`, and `delete` are usually quick, so they do not use `task`. They log an info line instead (spec 003). Writing a large file, even a large JSON file, is limited by disk speed, and any real waiting is in whatever produces the content, so a spinner around `write` would not help. A slow command that generates a file can use `task` directly, which can send its captured output to its own file (spec 004).
 
 ## Create and write
-- `create` makes a new, empty file. With the `--directory` flag it creates a directory instead: `create --directory logs/`.
+- `create` makes a new, empty file. With the `--directory` flag it creates a directory instead: `create --directory logs/`. Missing parent folders are created, and a directory that already exists counts as success, since nothing is overwritten. Confirmed by the user.
 - `write` puts content into a file. The content is the main argument, which comes last, and the destination file is given with the `--to` flag: `write --to notes.txt "hello"`. The content is the thing being supplied, and the destination is an option.
 - If no main argument is given, the content comes from piped input: `echo "hello" | write --to notes.txt`.
-- The destination is required. A bare `write "hello"` is not valid, because there is nowhere to write it.
+- The destination is required. A bare `write "hello"` is not valid, because there is nowhere to write it. Missing parent folders of the destination are created. Confirmed by the user.
 - `write` takes a plain value, so the `--to` flag may go before or after the content, following spec 005: `write "hello world" --to Notes.txt` and `write --to Notes.txt "hello world"` are both valid.
 - By default `write` replaces the contents of the file. The `--append` flag appends to them instead: `write "more" --to notes.txt --append`.
 - The names `create` and `write` were chosen over `open`, which in most languages means getting a handle to read or write rather than creating an empty file.
@@ -52,7 +52,7 @@ Only `copy` and `move` run through `task` (spec 004), because file size actually
 - `delete` on a directory fails by default. The `--recursive` flag allows it.
 - `delete` supports `--dry-run`, as defined in spec 005.
 - **Protected paths.** There is a list of protected files and folders that `delete` refuses to delete, even with `--recursive`. At a minimum it protects `/`, the home directory, and the current working directory's parent chain.
-- **Built in.** `/`, the home directory, and the system directories such as `/etc`, `/usr`, `/bin`, `/boot`, `/var`, and `/lib`. A script cannot turn the built-in list off.
+- **Built in.** `/`, the home directory, and the system directories `/bin`, `/boot`, `/dev`, `/etc`, `/home`, `/lib`, `/lib64`, `/opt`, `/proc`, `/root`, `/sbin`, `/srv`, `/sys`, `/usr`, and `/var`, plus on macOS `/Applications`, `/Library`, `/private`, `/System`, and `/Users`. A script cannot turn the built-in list off. Confirmed by the user.
 - **User additions.** The environment variable `SHTUFF_DELETE_PROTECTED` holds extra protected paths, separated by colons the way `PATH` is, so paths with spaces still work.
 - **Paths are resolved before they are checked.** Symlinks are followed, and `..` and trailing slashes are removed, so `delete --recursive /home/me/../..` is caught.
 - **What a protected path protects.** A protected path is protected itself, and so is any directory that contains it, because a recursive removal of an ancestor would delete the protected path too. Content inside a protected directory is not protected. Those directories, such as `/etc`, are edited often on servers, so a script can still delete or edit a single file inside them, for example `delete /etc/myapp.conf`. A user who wants something stricter adds the specific paths to their own list.
@@ -60,6 +60,7 @@ Only `copy` and `move` run through `task` (spec 004), because file size actually
 
 ## Overwrite rule across the file API
 - `copy` and `move` take the source as the plain value and the destination with the same `--to` flag as `write`: `copy notes.txt --to backup/`, `move notes.txt --to archive/`.
+- `copy` of a directory copies everything inside it, with no extra flag, as in the old shtuff. Confirmed by the user.
 - `copy` and `move` follow the same overwrite rule as `create` and `write`: if the destination already exists, they refuse by default, and `--force` allows the overwrite.
 - With `--force`, the framework logs the same warning (spec 003), naming the path that is being overwritten.
 - The result is one overwrite rule across the whole file API.

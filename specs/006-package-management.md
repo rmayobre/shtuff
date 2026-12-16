@@ -21,7 +21,8 @@ The core set:
 - `update`: refresh the package index
 - `upgrade`: upgrade what is installed
 - `clean`: remove leftovers from the package manager, such as cached package files
-- `is_installed`: check whether a package is installed (a yes/no check, so it uses the `is_` prefix from spec 005)
+- `is_installed`: check whether a package is installed (a yes/no check, so it uses the `is_` prefix from spec 005). It takes a plain package name, as the system package manager knows it: `is_installed curl`. Confirmed by the user.
+- `install` and `remove` also take plain package names with no definition, such as `install curl`, and one call may name several definitions, such as `install --dependency web db`. Confirmed by the user.
 
 Search is left out for now, since it is mostly interactive and varies the most between managers.
 
@@ -58,7 +59,7 @@ dependency web \
 - Internally, plain POSIX sh has no arrays, so the ash flavor stores each list as a delimited string. The bash and zsh flavors may use their native arrays and associative arrays.
 
 ### Package manager detection
-- The framework detects the system package manager by checking which commands exist, in a fixed order: `apt-get`, `dnf`, `yum`, `pacman`, `zypper`, then `brew`. The first one found wins. `dnf` comes before `yum` because Fedora and Rocky have both.
+- The framework detects the system package manager by checking which commands exist, in a fixed order: `apt-get`, `dnf`, `yum`, `pacman`, `zypper`, `apk`, then `brew`. The first one found wins. `dnf` comes before `yum` because Fedora and Rocky have both. `apk` (Alpine) was in the old shtuff and is kept, and a definition takes an `--apk` list. Confirmed by the user. FreeBSD's `pkg` is not part of 2.0.0.
 - Homebrew is the system package manager on macOS, where none of the Linux managers exist, so a Mac resolves to Homebrew. A dependency definition takes a `--brew` list like any other manager.
 - Homebrew is last in the order so that a Linux machine that also has Homebrew installed keeps using its native package manager by default.
 - Snap and Flatpak are not part of this detection. They matter only for apps.
@@ -74,8 +75,8 @@ A user can prefer another installer, such as Homebrew, for a specific set of dep
 
 ## Privilege
 - The framework runs as the current user and only escalates when the installer needs it.
-- Installers that do not need root, such as Flatpak (which can install for just the user) and Homebrew (which refuses to run as root), run as the current user.
-- The system package managers (`apt-get`, `dnf`, `yum`, `pacman`, `zypper`) use `sudo` when the script is not already running as root. When the script is already root, no `sudo` is used.
+- Installers that do not need root, such as Flatpak and Homebrew (which refuses to run as root), run as the current user. Flatpak installs for the current user only (`--user`). Confirmed by the user.
+- The system package managers (`apt-get`, `dnf`, `yum`, `pacman`, `zypper`, `apk`) and Snap use `sudo` when the script is not already running as root. Snap is included because it needs root. Confirmed by the user. When the script is already root, no `sudo` is used.
 - Privilege checking follows the design requirement above and reports problems through the logging functions (spec 003).
 
 ## How operations run
@@ -165,7 +166,7 @@ app firefox \
 
 - **Order is preference.** The order of the flags in the definition is the preference order. The framework uses the first installer in the list that is present on the machine. On a desktop with Flatpak, Snap, and APT, the example above installs through Flatpak. On a machine with only APT, it installs through APT.
 - Parsing the flags in sequence preserves this order, including in plain POSIX sh.
-- **The person running the script can override the order**, because the script author's preference may not match the machine. An environment variable such as `SHTUFF_APP_ORDER="snap flatpak"` sets a machine-wide preference, and a flag such as `--installer snap` overrides it for a single call. Either one wins over the order in the definition.
+- **The person running the script can override the order**, because the script author's preference may not match the machine. The environment variable `SHTUFF_APP_ORDER` (for example `SHTUFF_APP_ORDER="snap flatpak"`, confirmed by the user) sets a machine-wide preference, and the flag `--installer snap` overrides it for a single call. Either one wins over the order in the definition.
 - **Casks.** On macOS, Homebrew installs graphical apps with casks, which use a different command from its normal packages. An app definition can carry a `--cask` flag for this, for example `--flatpak ... --brew firefox --cask firefox`.
 - `--cask` applies on macOS only. On Linux, Homebrew installs only command-line tools and libraries (formulae), and casks are built around Mac packaging, so the `--cask` entry is skipped there, the same way any installer that is not present is skipped. A Linux machine with Homebrew never touches the cask list.
 - On a Mac, Homebrew is the system package manager for dependencies (`--brew`), and `--cask` is for desktop apps.

@@ -39,6 +39,8 @@ Only environment variables carry the `SHTUFF_` prefix (spec 005).
 - Prompts need one flavor primitive, `_read_secret`, for hidden input (spec 002). Everything else is plain line input, `printf`, and POSIX `read`, so nothing else comes from the flavors. Single key presses are not used.
 
 ## Terminal only
+- Prompts print their question, menu, and hints to stderr, so a script's stdout stays clean. Confirmed by the user.
+- `confirm` shows `[y/n]` (with the default in capitals, such as `[Y/n]`, when one is given) and accepts `y`, `yes`, `n`, and `no` in any letter case. Confirmed by the user.
 - Prompts use plain terminal input and output only. There is no whiptail, `dialog`, `zenity`, or other dialog tool, so there is one code path that behaves the same in bash, zsh, and ash, over SSH, and in containers. Confirmed by the user.
 - A style setting (like `auto` in the task style, spec 004) that uses whiptail when it is installed may be added later. Prompt functions would not need to change.
 
@@ -70,7 +72,7 @@ Only environment variables carry the `SHTUFF_` prefix (spec 005).
 ```
 A cancel logs `-> cancelled`, and a default used with no terminal logs `-> vim (default)`, so a reader can tell the script chose it.
 - `question --secret "API token?"` hides the typing and never logs the answer. The user agreed to a flag for this and chose the name `--secret`, over `--sensitive`, `--hidden`, and `--password`. Example: `question --secret --into token "API token?"`. Confirmed by the user.
-- **Hiding input is a primitive, `_read_secret`, with a different implementation per flavor** (spec 002). Bash and zsh use their own `read -s`, which hides the typing and restores the terminal itself, including on Ctrl-C. Ash, which has no `read -s`, uses `stty -echo`, reads one line, and restores the terminal. The user chose this over `stty` in every shell. I read "bash and ash get their own read feature" as bash and zsh, so confirm that reading.
+- **Hiding input is a primitive, `_read_secret`, with a different implementation per flavor** (spec 002). Bash and zsh use their own `read -s`, which hides the typing and restores the terminal itself, including on Ctrl-C. Ash, which has no `read -s`, uses `stty -echo`, reads one line, and restores the terminal. The user chose this over `stty` in every shell. The user confirmed that it is bash and zsh that use their own `read -s`.
 - In the ash flavor, the prompt saves the terminal settings first and restores them on every exit path, including Ctrl-C and Ctrl-D. This needs a small trap that chains with the trap handling in spec 004, using `_get_trap` and `_set_trap` (spec 002). A script ended with `kill -9`, or a closed terminal, cannot be cleaned up, so the terminal can stay silent until the user runs `reset`. Accepted.
 - The prompt prints a hint such as `(input hidden)`, so the user does not think it froze, and prints a newline afterward, because the Enter is not echoed. If input is not a terminal, there is nothing to hide, and the line is read as it is. The hint is printed right after the prompt text as `(input hidden)`. Confirmed by the user.
 - Needs testing in real shells under a pseudo-terminal (spec 009). Not tried yet.

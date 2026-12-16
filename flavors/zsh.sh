@@ -200,6 +200,11 @@ _run_posix() {
 # of async just before the user's command runs, so user code runs as native zsh.
 _restore_user_settings() {
     (( ${+_shtuff_user_options} )) || return 0
+    # The loop must run as native zsh: under sh emulation the option values read back
+    # empty. Not "emulate -L": LOCAL_OPTIONS would undo the restore when this returns.
+    # Every option is set from the saved values below, so nothing of "emulate zsh"
+    # remains, except that a user who keeps LOCAL_OPTIONS on gets sh emulation back.
+    emulate zsh
     local name
     for name in "${(@k)_shtuff_user_options}"; do
         options[$name]=${_shtuff_user_options[$name]} 2>/dev/null

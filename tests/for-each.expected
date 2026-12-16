@@ -1,0 +1,26 @@
+hello [git]
+hello [two words]
+hello [curl]
+exit 0
+--- a function sees the caller's variables, and can set them
+count=3
+--- failures do not stop the loop
+<TIME> [ERROR] for_each: check failed for "git" with exit code 1
+<TIME> [ERROR] for_each: check failed for "curl" with exit code 1
+exit 1
+--- under set -e the loop still finishes
+<TIME> [ERROR] for_each: check failed for "git" with exit code 1
+<TIME> [ERROR] for_each: check failed for "curl" with exit code 1
+subshell exit 1
+--- an empty list
+exit 0
+--- input is left alone for the command
+only read: from stdin
+--- usage errors
+<TIME> [ERROR] for_each: expected a list and a command
+no command: 64
+<TIME> [ERROR] for_each: expected a list and a command
+nothing: 64
+--- the command sees the user's own shell settings (in that shell, no word splitting)
+for_each sees native settings: yes
+and after for_each, settings are still native: yes

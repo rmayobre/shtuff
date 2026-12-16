@@ -40,7 +40,7 @@ Only environment variables carry the `SHTUFF_` prefix (spec 005).
 
 ## Terminal only
 - Prompts print their question, menu, and hints to stderr, so a script's stdout stays clean. Confirmed by the user.
-- `confirm` shows `[y/n]` (with the default in capitals, such as `[Y/n]`, when one is given) and accepts `y`, `yes`, `n`, and `no` in any letter case. Confirmed by the user.
+- `confirm` shows `[y/n]` and accepts `y`, `yes`, `n`, and `no` in any letter case. Confirmed by the user.
 - Prompts use plain terminal input and output only. There is no whiptail, `dialog`, `zenity`, or other dialog tool, so there is one code path that behaves the same in bash, zsh, and ash, over SSH, and in containers. Confirmed by the user.
 - A style setting (like `auto` in the task style, spec 004) that uses whiptail when it is installed may be added later. Prompt functions would not need to change.
 

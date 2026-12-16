@@ -64,45 +64,42 @@ _resolve_path() {
     return 0
 }
 
-# Returns 0 when deleting the resolved path would delete a protected path: the path is
-# protected itself, or it is a folder that holds one (spec 007). Stores the protected
-# path it matched in _shtuff_protected.
-_is_protected_path() {
-    local pp_target=$1 pp_list pp_entry pp_old_ifs
-    pp_list="/:/bin:/boot:/dev:/etc:/home:/lib:/lib64:/opt:/proc:/root:/sbin:/srv:/sys:/usr:/var"
-    if [ "${SHTUFF_PLATFORM:-}" = macos ]; then
-        pp_list="$pp_list:/Applications:/Library:/private:/System:/Users"
+# Returns 0 when deleting the resolved TARGET would delete the protected ENTRY: the
+# target is the entry, or a folder that holds it. Stores the entry in _shtuff_protected.
+# Usage: _is_protected_by TARGET ENTRY
+_is_protected_by() {
+    local pb_entry=$2
+    if [ -e "$pb_entry" ] && _resolve_path "$pb_entry"; then
+        pb_entry=$_shtuff_resolved
+    else
+        pb_entry=$(_strip_slashes "$pb_entry")
     fi
-    # The home folder and the current folder with its parents (the parents are covered
-    # by the rule for folders that hold a protected path).
-    pp_list="$pp_list:${HOME:-/}:$(pwd -P)"
-    pp_list="$pp_list${SHTUFF_DELETE_PROTECTED:+:$SHTUFF_DELETE_PROTECTED}"
-    pp_old_ifs=$IFS
-    IFS=:
-    _disable_globbing
-    # shellcheck disable=SC2086 # Split on colons, like PATH, so spaces are kept.
-    set -- $pp_list
-    _restore_globbing
-    IFS=$pp_old_ifs
-    for pp_entry in "$@"; do
-        [ -n "$pp_entry" ] || continue
-        if [ -e "$pp_entry" ] && _resolve_path "$pp_entry"; then
-            pp_entry=$_shtuff_resolved
-        else
-            pp_entry=$(_strip_slashes "$pp_entry")
-        fi
-        case "$pp_entry" in
-            "$pp_target"|"$pp_target"/*)
-                _shtuff_protected=$pp_entry
-                return 0
-                ;;
-        esac
-        if [ "$pp_target" = / ]; then
-            _shtuff_protected=$pp_entry
-            return 0
-        fi
+    case "$pb_entry" in
+        "$1"|"$1"/*) ;;
+        *) [ "$1" = / ] || return 1 ;;
+    esac
+    _shtuff_protected=$pb_entry
+    return 0
+}
+
+# Returns 0 when deleting the resolved path would delete a protected path: the path is
+# protected itself, or it is a folder that holds one (spec 007). The list is built in
+# and cannot be changed. Stores the protected path it matched in _shtuff_protected.
+_is_protected_path() {
+    local pp_entry
+    for pp_entry in / /bin /boot /dev /etc /home /lib /lib64 /opt /proc /root /sbin \
+        /srv /sys /usr /var; do
+        _is_protected_by "$1" "$pp_entry" && return 0
     done
-    return 1
+    if [ "${SHTUFF_PLATFORM:-}" = macos ]; then
+        for pp_entry in /Applications /Library /private /System /Users; do
+            _is_protected_by "$1" "$pp_entry" && return 0
+        done
+    fi
+    # The home folder, and the current folder with its parents (the parents are covered
+    # by the rule for folders that hold a protected path).
+    _is_protected_by "$1" "${HOME:-/}" && return 0
+    _is_protected_by "$1" "$(pwd -P)"
 }
 
 # Prints how many files a path holds: 1 for a file or link, every file inside for a
@@ -135,6 +132,27 @@ _copy_tree() {
     done
 }
 
+# Moves a folder into an existing folder file by file, replacing files of the same name,
+# then removes the source folders that are left empty. A folder that still holds a file
+# that failed is kept. Usage: _merge_tree SOURCE TARGET FAILFILE
+_merge_tree() {
+    local mt_source=$1 mt_target=$2 mt_fails=$3
+    find "$mt_source" | while IFS= read -r mt_path; do
+        mt_relative=${mt_path#"$mt_source"}
+        [ -n "$mt_relative" ] || continue
+        if [ -d "$mt_path" ] && [ ! -L "$mt_path" ]; then
+            mkdir -p -- "$mt_target$mt_relative" || echo "$mt_path" >>"$mt_fails"
+        elif mv -f -- "$mt_path" "$mt_target$mt_relative"; then
+            _advance_progress
+        else
+            echo "$mt_path" >>"$mt_fails"
+        fi
+    done
+    # Deepest folders first; rmdir only removes empty ones.
+    find "$mt_source" -depth -type d -exec rmdir {} \; 2>/dev/null
+    return 0
+}
+
 # The work of copy and move, run inside one task. Failed paths go to the failure file.
 # Usage: _transfer_files copy|move INTO(0|1) DEST FAILFILE SOURCE...
 _transfer_files() {
@@ -156,6 +174,12 @@ _transfer_files() {
             else
                 echo "$tf_source" >>"$tf_fails"
             fi
+            continue
+        fi
+        if [ -d "$tf_source" ] && [ ! -L "$tf_source" ] && [ -d "$tf_target" ] && [ ! -L "$tf_target" ]; then
+            # The target folder exists (allowed by --force): merge into it, file by
+            # file, as copy does, then remove the emptied source folders.
+            _merge_tree "$(_strip_slashes "$tf_source")" "$tf_target" "$tf_fails"
             continue
         fi
         tf_count=$(_count_files "$tf_source")
@@ -355,7 +379,8 @@ _export copy
 
 # Function: move
 # Description: Moves files and folders inside one task. Refuses to overwrite unless
-#   --force is given.
+#   --force is given. With --force, a folder moved onto an existing folder is merged
+#   into it, replacing files of the same name.
 # Arguments:
 #   $@ - sources (string, required): The files and folders to move.
 # Flags:
@@ -386,7 +411,6 @@ _export move
 #   --recursive       Allow deleting folders and everything inside them
 #   --dry-run         Log what would be deleted, change nothing
 # Settings:
-#   SHTUFF_DELETE_PROTECTED (paths separated by colons): Extra protected paths.
 #   SHTUFF_DRY_RUN (on|off, default off): on makes every call a dry run.
 # Returns:
 #   0  - Deleted (or a dry run)

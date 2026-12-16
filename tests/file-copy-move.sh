@@ -59,3 +59,12 @@ copy a.txt --to; echo "--to without value: $?"
 move --bogus a.txt --to x; echo "unknown flag: $?"
 copy --style fancy a.txt --to x; echo "bad style: $?"
 copy a.txt --to not-a-folder/; echo "trailing slash, no folder: $?"
+echo "--- move --force merges a folder into an existing one"
+mkdir -p from/sub dest/from
+echo new >from/same.txt; echo only-new >from/sub/new.txt
+echo keep >dest/from/keep.txt; echo old >dest/from/same.txt
+move from --to dest; echo "refused without force: $?"
+move --force from --to dest; echo "merge: $?"
+find dest | sort
+cat dest/from/same.txt
+[ -e from ] || echo "the source folder is gone"

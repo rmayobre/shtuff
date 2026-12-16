@@ -97,3 +97,18 @@ unknown flag: 64
 bad style: 64
 <TIME> [ERROR] copy: not-a-folder/ is not an existing folder
 trailing slash, no folder: 1
+--- move --force merges a folder into an existing one
+<TIME> [ERROR] move: dest/from already exists; use --force to overwrite it
+refused without force: 2
+<TIME> [WARN] move: overwriting dest/from
+<TIME> [INFO] Moving from
+<TIME> [INFO] Moved 2 files
+merge: 0
+dest
+dest/from
+dest/from/keep.txt
+dest/from/same.txt
+dest/from/sub
+dest/from/sub/new.txt
+new
+the source folder is gone

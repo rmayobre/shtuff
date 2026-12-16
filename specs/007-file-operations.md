@@ -26,6 +26,8 @@ Only `copy` and `move` run through `task` (spec 004), because file size actually
 - `create` makes a new, empty file. With the `--directory` flag it creates a directory instead: `create --directory logs/`. Missing parent folders are created, and a directory that already exists counts as success, since nothing is overwritten. Confirmed by the user.
 - `write` puts content into a file. The content is the main argument, which comes last, and the destination file is given with the `--to` flag: `write --to notes.txt "hello"`. The content is the thing being supplied, and the destination is an option.
 - If no main argument is given, the content comes from piped input: `echo "hello" | write --to notes.txt`.
+- `write` takes one content argument, so text with spaces is quoted. Content given as an argument is written with a newline at the end, as `echo` does. Piped content is written as it is. Confirmed by the user.
+- `create` takes one path, and also creates missing parent folders for a file, not only with `--directory`. Confirmed by the user.
 - The destination is required. A bare `write "hello"` is not valid, because there is nowhere to write it. Missing parent folders of the destination are created. Confirmed by the user.
 - `write` takes a plain value, so the `--to` flag may go before or after the content, following spec 005: `write "hello world" --to Notes.txt` and `write --to Notes.txt "hello world"` are both valid.
 - By default `write` replaces the contents of the file. The `--append` flag appends to them instead: `write "more" --to notes.txt --append`.
@@ -44,7 +46,9 @@ Only `copy` and `move` run through `task` (spec 004), because file size actually
 - **Several files get a bar driven by the count.** The framework knows how many files there are, so a count of files done out of the total is a real measure. The pending message shows it, like `Copying 3 of 10 files`. This uses the determinate bar in spec 004, and `auto` style picks the spinner for one file and the bar for several. In a pipe or CI it falls back to plain lines, as before.
 - **A failure does not stop the rest.** Like the native commands, the operation continues with the remaining files, reports every file that failed, and returns 1 at the end if any failed. For example: `Failed to copy 2 of 10 files: a.txt, c.txt`. This matches the `each` mode in package management (spec 006).
 - **Counting.** A recursive copy, move, or delete of a directory counts every file inside it, not the directory as a single item, so the bar reflects real work.
-- `--dry-run` lists each file it would copy, move, or delete.
+- `--dry-run` lists each path it would copy, move, or delete, with a file count for a folder, such as `would copy src to archive/src (3 files)`, rather than every file inside the folder. Confirmed by the user.
+- With several files, the pending message is `Copying files` and the bar shows the count, such as `3 of 10`. The success message is `Copied 10 files`. On a failure, the task's failure line `Failed to copy files` is followed by an error naming the files, such as `Failed to copy 2 of 10 files: a.txt, c.txt`, because the task's failure text is fixed before it runs. Confirmed by the user.
+- Moving a folder is one rename, counted by the files inside it. With `--force`, moving a folder onto an existing folder merges into it file by file, as `copy` does, replacing files of the same name, and then removes the emptied source. The user chose merging over replacing the folder or failing.
 - The framework hides the differences between GNU and BSD (macOS) versions of `cp`, `mv`, and `rm`. For example, flags like `-t` do not exist on macOS, `-n` behaves differently, and `cp -r dir/` treats a trailing slash differently.
 
 ## Deleting
@@ -53,10 +57,12 @@ Only `copy` and `move` run through `task` (spec 004), because file size actually
 - `delete` supports `--dry-run`, as defined in spec 005.
 - **Protected paths.** There is a list of protected files and folders that `delete` refuses to delete, even with `--recursive`. At a minimum it protects `/`, the home directory, and the current working directory's parent chain.
 - **Built in.** `/`, the home directory, and the system directories `/bin`, `/boot`, `/dev`, `/etc`, `/home`, `/lib`, `/lib64`, `/opt`, `/proc`, `/root`, `/sbin`, `/srv`, `/sys`, `/usr`, and `/var`, plus on macOS `/Applications`, `/Library`, `/private`, `/System`, and `/Users`. A script cannot turn the built-in list off. Confirmed by the user.
-- **User additions.** The environment variable `SHTUFF_DELETE_PROTECTED` holds extra protected paths, separated by colons the way `PATH` is, so paths with spaces still work.
+- **No user additions.** The list is built in only. There is no setting for extra protected paths. The user decided this after first agreeing to a `SHTUFF_DELETE_PROTECTED` variable.
+- **The current folder** is protected itself, along with its parents. Confirmed by the user.
 - **Paths are resolved before they are checked.** Symlinks are followed, and `..` and trailing slashes are removed, so `delete --recursive /home/me/../..` is caught.
-- **What a protected path protects.** A protected path is protected itself, and so is any directory that contains it, because a recursive removal of an ancestor would delete the protected path too. Content inside a protected directory is not protected. Those directories, such as `/etc`, are edited often on servers, so a script can still delete or edit a single file inside them, for example `delete /etc/myapp.conf`. A user who wants something stricter adds the specific paths to their own list.
+- **What a protected path protects.** A protected path is protected itself, and so is any directory that contains it, because a recursive removal of an ancestor would delete the protected path too. Content inside a protected directory is not protected. Those directories, such as `/etc`, are edited often on servers, so a script can still delete or edit a single file inside them, for example `delete /etc/myapp.conf`.
 - **No override.** `--force` is about overwriting, so it does not lift protection.
+- With several paths, protection is checked for every path before anything is deleted, so one protected path stops the whole call with 2. Other failures (a missing path, or a folder without `--recursive`, which fails with 1) do not stop the rest, and a summary such as `Failed to delete 1 of 3 paths: a.txt` follows. Confirmed by the user.
 
 ## Overwrite rule across the file API
 - `copy` and `move` take the source as the plain value and the destination with the same `--to` flag as `write`: `copy notes.txt --to backup/`, `move notes.txt --to archive/`.

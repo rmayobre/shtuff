@@ -98,6 +98,19 @@ After installs and removals, package managers leave things behind: cached packag
 | `clean` | `Cleaning package cache` | `Cleaned package cache` | `Failed to clean package cache` |
 | `clean --remove-orphans` | `Cleaning package cache and orphans` | `Cleaned package cache and orphans` | `Failed to clean package cache and orphans` |
 
+The commands per installer, confirmed by the user:
+
+| Installer | `update` | `clean` | `--remove-orphans` adds |
+| --- | --- | --- | --- |
+| apt-get | `apt-get update` | `apt-get clean` | `apt-get autoremove -y` |
+| dnf, yum | `makecache` | `clean all` | `autoremove -y` |
+| pacman | `pacman -Sy` | `pacman -Sc --noconfirm` | `pacman -Rns --noconfirm` on the list from `pacman -Qdtq`, skipped when it is empty |
+| zypper | `zypper refresh` | `zypper clean --all` | not supported: a warning, and the cache is cleaned only |
+| apk | `apk update` | `apk cache clean` | nothing, since `apk del` already removes orphans |
+| brew | `brew update` | `brew cleanup` | `brew autoremove` |
+| flatpak | `flatpak update --appstream` | `flatpak uninstall --unused` | nothing more |
+| snap | not supported (2) | not supported (2) | |
+
 ## Messages
 - Package operations pass their own status messages to `task` (spec 004), built from the name the caller gave them, instead of using the generic defaults. For example, installing the `web` dependency uses:
   - pending: `Installing web`
@@ -119,6 +132,8 @@ After installs and removals, package managers leave things behind: cached packag
 - **Per-package mode.** The framework can instead install or remove package by package, so it knows exactly which ones failed and can report all of them, for example `Failed to install web: curl`. The cost is that it is slower, and some managers resolve dependencies better in one transaction.
 - Per-package mode is a global setting, an environment variable: `SHTUFF_PACKAGE_MODE`, with the values `batch` (the default, one transaction) and `each` (package by package). It follows the same rules as the other settings.
 - In per-package mode, the operation returns 1 if any package failed.
+- In per-package mode each package shows its own status lines (`Installing curl`, `Installed curl`), and a summary line follows: `Failed to install web: curl` on a failure, `Installed web` otherwise. Messages the caller passes with `pending`, `success`, and `failure` apply to each package. Confirmed by the user.
+- Plain package names, such as `install curl jq`, run as one item named after the packages (`Installing curl, jq`). They use the per-call `--installer` or `SHTUFF_DEPENDENCY_INSTALLER` when that manager is present, and the detected manager otherwise. Confirmed by the user.
 
 ## Interactive and non-interactive installs
 Many package managers sometimes stop and ask a question mid-install, such as whether to continue, or a configuration question. `task` launches the command in the background and captures its output, so the prompt text would never appear on screen, and the spinner would appear to spin forever. So:
@@ -126,6 +141,7 @@ Many package managers sometimes stop and ask a question mid-install, such as whe
 - **A prompt fails the install.** The framework launches every task with its standard input closed (see spec 004), so anything that tries to ask for an answer gets an immediate end of input instead of waiting forever. The install returns a non-zero exit code and logs what it was trying to ask, with the captured output in the log. It does not stop the script by itself, since errors never stop a script on their own (spec 003). The script decides, so with `set -e` the failed install stops it, and without that the script can check the result and carry on.
 - **An optional flag turns interactive mode on.** `install --interactive --dependency web` runs the package manager in the foreground, attached directly to the terminal, so the user sees its normal output and can answer its prompts. `task` is not used for that call, so there is no indicator, no output capture, and no pending, success, or failure status lines. The framework still logs an info line when the install starts and a result line with the exit code when it finishes. The package manager's own output goes to the screen and is not captured into the log.
 - **A global setting.** `SHTUFF_INTERACTIVE` is `auto` (default), `on`, or `off`. For installs, `auto` and `off` mean non-interactive, and `on` means the package manager runs in the foreground, as with `--interactive`. The per-call `--interactive` flag turns interactive mode on for one call and overrides the setting. There is no `--non-interactive` flag, because the global covers the rare case. The same setting also governs the prompt functions (spec 008). The user chose the bare `--interactive` flag, and confirmed the `SHTUFF_INTERACTIVE` setting with its three values, including that `auto` means different things for installs and for prompts (spec 008).
+- In interactive mode the installer leaves out the flags and the setting that answer prompts automatically (such as `-y`, `--noconfirm`, and `DEBIAN_FRONTEND=noninteractive`), so the manager can ask its questions. Confirmed by the user.
 - `remove`, `update`, `upgrade`, and `clean` also accept `--interactive`, because they can ask the same kinds of questions. Confirmed by the user. The `SHTUFF_INTERACTIVE` setting applies to these operations in the same way.
 - The `sudo` password prompt is the exception to closed standard input, because `sudo` reads from the terminal directly. That is why the `sudo` check happens up front.
 
@@ -172,6 +188,8 @@ app firefox \
 - On a Mac, Homebrew is the system package manager for dependencies (`--brew`), and `--cask` is for desktop apps.
 - On Linux, Homebrew is a dependency tool. It is useful for getting newer versions of command-line tools than the distribution ships, which fits the preference option for dependencies (`--prefer brew`). For desktop apps on Linux, the installers are Flatpak, Snap, and the distribution's own package manager.
 - If none of the installers in the definition is present on the machine, installing the app fails with an error and a non-zero exit code, and nothing is installed.
+- If `--installer` names an installer the dependency or app cannot use here (not present, not in the definition, or an app installer such as Flatpak for a dependency), the call logs a warning and falls back, as with a preferred installer. Confirmed by the user.
+- Flatpak installs name no remote, so they rely on one matching remote, such as Flathub. Confirmed by the user.
 
 ## Open questions
 - None remaining for package management.

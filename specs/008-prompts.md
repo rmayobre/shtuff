@@ -77,6 +77,8 @@ A cancel logs `-> cancelled`, and a default used with no terminal logs `-> vim (
 - The prompt prints a hint such as `(input hidden)`, so the user does not think it froze, and prints a newline afterward, because the Enter is not echoed. If input is not a terminal, there is nothing to hide, and the line is read as it is. The hint is printed right after the prompt text as `(input hidden)`. Confirmed by the user.
 - Needs testing in real shells under a pseudo-terminal (spec 009). Not tried yet.
 - The answer is stored in a shell variable and stays there for as long as the script keeps it. Scripts should unset it when done.
+- `question` accepts an empty answer when it has no default. With `--secret` and a default, a bare Enter uses the default, and the default is not shown. Confirmed by the user.
+- In the ash flavor, Ctrl-C, a hangup, or TERM during hidden input restores the terminal and ends the prompt's own subshell with 128 plus the signal number. The script gets the same Ctrl-C or hangup, and its own traps handle it. The read itself runs in a child process, because BusyBox ash holds a trap until its `read` builtin returns. Confirmed by the user.
 
 ## Selections
 - The user types the numbers of the items wanted, separated by spaces or commas, such as `1 3` or `1,3`, and presses Enter. This is how the original plain-terminal fallback worked (it used whiptail's checklist when installed, which is dropped here).
@@ -105,6 +107,7 @@ EOF
 - It returns 0 when the command succeeded for every item (an empty list is 0), and 1 when it failed for one or more. It continues through every item, logs an error that names each failed item and its exit code, and returns 1 at the end, as the multi-file operations in spec 007 do. It returns 64 for a usage error, such as no command. This lets the writer wrap it: `if for_each "$tools" setup_tool; then`. Confirmed by the user.
 - `for_each` lives in a new shared module, `lib/util.sh`, for general helpers that are not about any one capability. It loads after `prompts.sh` (spec 002). Confirmed by the user, who agreed to the module. The name `for_each` is my suggestion (multi-word names use underscores, spec 005), and a plain `each` would clash more easily. The name is confirmed by the user.
 - In zsh the helper restores the user's own shell settings just before running the command, as `task` does (spec 002), so the user's function runs as native zsh. Needs a parity test (spec 009).
+- `for_each` skips empty lines in the list. Confirmed by the user.
 - `for_each` takes no flags, and it always passes the item as the last argument. It changes nothing by itself, so `--dry-run` has no meaning for it, and the command it runs follows `SHTUFF_DRY_RUN` on its own. A script that needs the item elsewhere writes a small function or uses the documented loop. Confirmed by the user.
 
 ## Reference: the original shtuff prompts

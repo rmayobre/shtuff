@@ -156,6 +156,7 @@ The setting follows the same configuration rules as the others: an environment v
 ### Limits
 - Traps cannot catch everything. On a hard kill that cannot be intercepted, no cleanup runs, so a spinner or a stray background task may be left behind, and stragglers may survive. This is true of any shell script and is a documented limit.
 - Each shell handles traps a little differently, so the flavors (bash, zsh, ash) must smooth over those differences for `chain`, and each of the three modes must be tested on all three flavors.
+- **zsh and the EXIT trap.** A zsh function cannot read or set the script's own EXIT trap: inside a function, EXIT means the end of that function. So in zsh the framework's exit cleanup runs from zsh's `zshexit` hook instead. Two documented differences follow, in zsh only: the script's own EXIT trap runs before the framework's cleanup instead of after it, and `own` cannot switch off the script's EXIT trap. Other signals behave as in every shell, and a script that awaits all its tasks sees no difference. Confirmed by the user.
 
 ## Usage errors
 - `task`, `async`, and `await` return 64 for a usage error (spec 005): no command given, an unknown or never-started handle, an unknown flag, or a setting value that is not allowed, such as a style that is not `auto`, `spinner`, `bar`, or `none`. The function logs an error that says what was wrong, and starts nothing.

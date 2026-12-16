@@ -130,7 +130,7 @@ The animation and the status lines are separate things and are routed separately
 
 ## Reporting progress
 - A function that knows the total tells `task` up front with the `--total` flag, for example `task --total 10 ...`. The indicator then shows a determinate bar with a count (see the `bar` style).
-- After each unit of work, the function calls a private, underscore-prefixed helper, `_advance_progress` (spec 005), that reports one more unit done. The name starts with a verb and is confirmed by the user. The indicator redraws with the new count, like `3 of 10`.
+- After each unit of work, the function calls a private, underscore-prefixed helper, `_advance_progress` (spec 005), that reports one more unit done. The task runs in a separate background process, so the count travels through a small counter file next to the task's capture file, which `await` reads. Confirmed by the user. The name starts with a verb and is confirmed by the user. The indicator redraws with the new count, like `3 of 10`.
 - Without `--total`, the indicator stays indeterminate, as before.
 
 ## Cleanup and interrupts
@@ -174,7 +174,7 @@ Following spec 005, the functions and their arguments use plain declarative name
 | --- | --- | --- | --- | --- |
 | Indicator style | `SHTUFF_TASK_STYLE` | `style` | `await`, `task` | `auto` (default), `spinner`, `bar`, `none` |
 | Trap handling | `SHTUFF_TASK_TRAP` | `trap` | `async`, `task` | `chain` (default), `own`, `off` |
-| Output destination | `SHTUFF_TASK_OUTPUT` | `output` | `async`, `task` | `log` (default, the main log file), or a file path for its own file |
+| Output destination | `SHTUFF_TASK_OUTPUT` | `output` | `async`, `task` | `log` (default, the main log file), or a file path for its own file, which is appended to and never overwritten (confirmed by the user) |
 | Output display | `SHTUFF_TASK_DISPLAY` | `display` | `await`, `task` | `live`, `end`, `failure` (default), `none` |
 | Pending message | none | `pending` | `await`, `task` | any text (default `Pending...`) |
 | Success message | none | `success` | `await`, `task` | any text (default `Success`) |

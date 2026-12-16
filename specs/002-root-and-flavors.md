@@ -93,7 +93,7 @@ Primitives are private functions (underscore-prefixed, spec 005) that every flav
 - `_quiet_jobs <command> [args...]` runs the command with the shell's job notices turned off, restores the setting afterwards, and returns the command's exit code. `async` launches its background process inside it, so `[1] 1234` and `Done` do not garble the indicator when the framework is sourced into an interactive shell. In a script the notices never appear and it changes nothing. Bash and ash use `set +m`, and zsh uses `no_monitor` and `no_notify`. Confirmed by the user.
 - Not yet tested in a real shell: whether suppressing the notices only during the launch also hides the later `Done` line. The pseudo-terminal tests (spec 009) check it, and the flavor adjusts if they show otherwise.
 - **The primitive list is complete for now.** `_restore_user_settings` was added when spec 004 was built, for the boundary rule above. Confirmed by the user.
-- (Original note:) Prompts need only `_read_secret` (spec 008). Anything new that differs between interpreters is added here, with a parity test, as a later change.
+  Prompts need only `_read_secret` (spec 008). Anything new that differs between interpreters is added here, with a parity test, as a later change.
 
 ### Usage errors in primitives
 - Primitives are private, so a usage error in one is a bug in the framework, not a mistake by the script author. Each logs an error and returns 64, like the public functions (spec 005), so a test can catch the bug. Confirmed by the user: on a usage error a primitive logs an error and returns 64, like a public function.

@@ -204,6 +204,10 @@ if [ -n "$selected" ]; then
             fi
         done
         [ -n "$found" ] || usage_error "unknown test: $name"
+        # A real-install test never runs by name alone: it needs --install (CI only).
+        if [ "$found" = "$TESTS_DIR/install/$name.sh" ] && [ "$with_install" -eq 0 ]; then
+            usage_error "$name is a real-install test; it runs only with --install, in CI"
+        fi
         tests="$tests
 $found"
     done <<EOF

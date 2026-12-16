@@ -1,0 +1,75 @@
+--- create
+<TIME> [INFO] Created notes.txt
+exit 0
+is_file: 0
+<TIME> [ERROR] create: notes.txt already exists; use --force to overwrite it
+exists: 2
+<TIME> [WARN] create: overwriting notes.txt
+<TIME> [INFO] Created notes.txt
+force: 0
+now empty: []
+<TIME> [INFO] Created deep/er/file.txt
+parents: 0
+<TIME> [INFO] Created logs/a/b
+directory: 0
+is_directory: 0
+<TIME> [INFO] logs/a/b already exists
+existing directory: 0
+<TIME> [ERROR] Failed to create notes.txt: a file with that name exists
+directory over file: 1
+<TIME> [ERROR] Failed to create logs: a folder with that name exists
+file over directory: 1
+--- write
+<TIME> [INFO] Wrote out/one.txt
+exit 0
+hello world
+<TIME> [ERROR] write: out/one.txt already exists; use --force to overwrite it, or --append
+exists: 2
+<TIME> [WARN] write: overwriting out/one.txt
+<TIME> [INFO] Wrote out/one.txt
+force: 0
+<TIME> [INFO] Wrote out/one.txt
+append: 0
+replaced
+more
+<TIME> [INFO] Wrote out/two.txt
+piped: 0
+<TIME> [INFO] Wrote out/two.txt
+piped append: 0
+piped
+lines
+tail
+<TIME> [INFO] Wrote out/new.txt
+append creates: 0
+created by append
+<TIME> [ERROR] Failed to write out: it is a folder
+to a folder: 1
+--- dry run
+<TIME> [INFO] Dry run: would write dry.txt
+write: 0
+<TIME> [INFO] Dry run: would create dry.txt
+create: 0
+<TIME> [INFO] Dry run: would create the folder dry
+create directory: 0
+<TIME> [INFO] Dry run: would write out/one.txt
+overwrite: 0
+no dry.txt: 1
+no dry folder: 1
+replaced
+--- usage errors
+<TIME> [ERROR] create: a path is required
+create nothing: 64
+<TIME> [ERROR] create: takes one path
+create two: 64
+<TIME> [ERROR] create: unknown flag: --bogus
+create flag: 64
+<TIME> [ERROR] write: --to is required
+write without --to: 64
+<TIME> [ERROR] write: --to needs a value
+--to without value: 64
+<TIME> [ERROR] write: takes one content argument; quote the text
+two contents: 64
+<TIME> [ERROR] is_file: expected one path
+is_file nothing: 64
+<TIME> [ERROR] is_directory: expected one path
+is_directory two: 64

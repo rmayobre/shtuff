@@ -1,0 +1,25 @@
+--- built-in protected paths, as dry runs
+/: exit 2
+/etc: exit 2
+/usr/: exit 2
+/home: exit 2
+HOME: exit 2
+..: exit 2
+<TMP>/work/work: exit 2
+<TMP>/work/work/../..: exit 2
+/usr/bin/..: exit 2
+//etc: exit 2
+///usr//bin/../: exit 2
+root-link/: exit 2
+root-link: exit 2
+--- a protected path inside a folder protects the folder
+<TIME> [ERROR] delete: refusing to delete ../mine, which holds the protected path <TMP>/work/mine/precious
+holds it: 2
+<TIME> [ERROR] delete: refusing to delete ../mine/precious/, which is protected
+itself: 2
+<TIME> [INFO] Dry run: would delete ../mine/precious/file.txt
+inside it is allowed: 0
+--- without dry run, a protected path among several stops them all
+<TIME> [ERROR] delete: refusing to delete /etc, which is protected
+exit 2
+safe is kept

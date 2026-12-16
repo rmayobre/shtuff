@@ -1,0 +1,5 @@
+shtuff: could not write to the log file <LOG>; messages now go to the terminal
+<TIME> [INFO] the file is gone
+info still returns: 0
+<TIME> [WARN] later messages reach the stream
+script carried on

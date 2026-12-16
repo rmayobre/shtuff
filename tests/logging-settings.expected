@@ -1,0 +1,8 @@
+<TIME> [WARN] SHTUFF_LOG_LEVEL is "loud", which is not one of: error warn info debug; using info
+<TIME> [INFO] first message
+<TIME> [INFO] second message, no second warning
+<TIME> [WARN] SHTUFF_LOG_STREAM is "sideways", which is not one of: stderr stdout; using stderr
+<TIME> [INFO] the stream falls back to stderr
+<TIME> [WARN] SHTUFF_LOG_TIMEZONE is "mars", which is not one of: local utc; using local
+<TIME> [INFO] time zone falls back to local
+1

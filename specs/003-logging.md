@@ -23,7 +23,7 @@ Four tiers, from most to least severe:
 ## Log destination
 - Logs are always written to a file. If the destination cannot be used, the script stops when the framework is sourced (below).
 - By default the file lives in a per-user directory inside the system temporary location: `${TMPDIR:-/tmp}/shtuff-<uid>/`. The temporary location is `TMPDIR` if it is set, otherwise `/tmp`, and `<uid>` is the user's ID (from `id -u`). Logs can capture command output, including secrets that installers print, so on a shared machine another user must not be able to read them. Changed at the user's request ("logs should be user based"). The earlier default was a shared `shtuff` directory.
-- The directory is created with owner-only permissions (mode 700). Before the first write, the framework checks that the directory belongs to the current user and is not open to others, as spec 011 does for the download folder.
+- The directory is created with owner-only permissions (mode 700). Before the first write, the framework checks that the directory belongs to the current user and is not open to others, as spec 011 does for the download folder. "Not open to others" means the mode is exactly 700. Confirmed by the user.
 - **The destination is checked when the framework is sourced.** In the single initialization step in the root file, after the flavor has loaded (spec 002), the framework resolves the log path, creates the folder if needed, checks the safety of the default folder (owner and permissions), and confirms it can write to the file. This happens before the script has changed anything on the system.
 - **If the check fails, the script stops.** The framework prints a clear error that says where it tried and why it failed, then exits. The user's reason: a script must not keep changing the system without the user knowing what happened, or without a record of it. Confirmed by the user, who chose `exit`, and not a return from the source step.
 - **Interactive shells return instead of exiting.** The framework is sourced into the user's script, so `exit` ends that script. In an interactive shell, `exit` would close the user's terminal session, so there the framework prints the error and returns a failure from the source step. It tells the two apart with `case $- in *i*)`. Confirmed by the user.
@@ -68,19 +68,21 @@ Four tiers, from most to least severe:
 - All logging settings are configured through environment variables. There are no configuration functions.
 - The settings covered are: the terminal output flag, the level, the terminal stream, and the log file location.
 - All variables use the `SHTUFF_` prefix, to avoid collisions with other tools in the shared environment and to make their origin obvious.
+- **A value that is not allowed** (such as `SHTUFF_LOG_LEVEL=loud`) logs one warning naming the setting and the allowed values, and the default is used. The script does not stop. This applies to every `SHTUFF_` setting with a fixed list of values. Confirmed by the user.
 
 | Variable | Purpose |
 | --- | --- |
 | `SHTUFF_LOG_LEVEL` | Verbosity threshold: error, warn, info, or debug |
 | `SHTUFF_LOG_FILE` | Optional custom log file, as a full path, replacing the default temp location |
 | `SHTUFF_LOG_STREAM` | Terminal stream: stderr (default) or stdout |
-| `SHTUFF_LOG_TERMINAL` | Flag that turns terminal output on or off (off by default) |
+| `SHTUFF_LOG_TERMINAL` | `on` or `off` (default `off`): turns terminal output on |
 | `SHTUFF_LOG_TIMEZONE` | `local` (default) or `utc`: the time zone of log timestamps |
 
 ## Message format
 - Each message has a timestamp and a level label in brackets, such as `[WARN]`.
 - The timestamp format is `YYYY-MM-DD HH:MM:SS` followed by the UTC offset, for example `2026-12-11 08:05:00 -0500`. In `utc` mode the offset is `+0000`. The user chose local time by default, configurable to UTC with a global variable. The variable name `SHTUFF_LOG_TIMEZONE` and the offset in the timestamp are confirmed by the user.
-- Colors are used only when output goes to a real terminal, and never in the log file.
+- A line printed to the terminal is exactly the line written to the file. Confirmed by the user.
+- Colors are used only when output goes to a real terminal, and never in the log file. The whole line is colored by level, as in the old shtuff: error red, warn yellow, info green, debug cyan. Confirmed by the user.
 
 ## Error behavior
 - Logging an error never stops the script or crashes the process. Error only logs, and the calling script decides when to exit. The one exception is an unusable log destination found when the framework is sourced.

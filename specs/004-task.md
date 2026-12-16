@@ -117,6 +117,7 @@ The animation and the status lines are separate things and are routed separately
 
 - **Animation (spinner or bar).** Purely visual. It is drawn on stderr, and only when stderr is a real terminal. It is never written into a pipe or a file. The `auto` check above tests stderr for this.
 - **Status lines.** The pending message (printed once when there is no animation), then the success or failure line. These are information a user may want to capture, so they go to the stream chosen by the stream setting from spec 003 (`SHTUFF_LOG_STREAM`): stderr by default, or stdout if the user wants them in a pipe. They are also written to the log file.
+  - They are shown even when `SHTUFF_LOG_TERMINAL` is `off`, and they follow `SHTUFF_LOG_LEVEL`: the pending and success lines are at the info level, and the failure line is at the error level. Confirmed by the user.
 
 | Situation | Animation | Status lines |
 | --- | --- | --- |

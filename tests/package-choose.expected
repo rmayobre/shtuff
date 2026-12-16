@@ -1,0 +1,54 @@
+--- detection order
+<TIME> [INFO] Dry run: would install tool with dnf: sudo dnf install -y tool
+<TIME> [INFO] Dry run: would install tool with yum: sudo yum install -y tool
+<TIME> [INFO] Dry run: would install tool with pacman: sudo pacman -S --noconfirm --needed tool
+<TIME> [INFO] Dry run: would install tool with zypper: sudo zypper --non-interactive install tool
+<TIME> [INFO] Dry run: would install tool with apk: sudo apk add tool
+<TIME> [INFO] Dry run: would install tool with brew: brew install tool
+<TIME> [INFO] Dry run: would install tool with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y tool
+--- dependency preference
+<TIME> [INFO] Dry run: would install jq with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y jq
+<TIME> [INFO] Dry run: would install fresh with brew: brew install jq
+<TIME> [INFO] Dry run: would install fresh with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y jq
+<TIME> [INFO] Dry run: would install jq with brew: brew install jq
+--- fallback to the detected manager warns
+<TIME> [WARN] install: apt-only cannot use brew here (not present, or no --brew list); using apt
+<TIME> [INFO] Dry run: would install apt-only with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y jq
+<TIME> [WARN] install: jq cannot use dnf here (not present, or no --dnf list); using apt
+<TIME> [INFO] Dry run: would install jq with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y jq
+<TIME> [WARN] install: jq cannot use flatpak here (not present, or no --flatpak list); using apt
+<TIME> [INFO] Dry run: would install jq with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y jq
+<TIME> [INFO] Dry run: would install curl with brew: brew install curl
+<TIME> [WARN] install: dnf is not available here; using apt
+<TIME> [INFO] Dry run: would install curl with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+<TIME> [WARN] SHTUFF_DEPENDENCY_INSTALLER is "nonsense", which is not one of: apt dnf yum pacman zypper apk brew; using the default
+<TIME> [INFO] Dry run: would install curl with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+--- apps follow the order of the definition
+<TIME> [INFO] Dry run: would install firefox with flatpak: flatpak install --user --noninteractive -y org.mozilla.firefox
+<TIME> [INFO] Dry run: would install firefox with snap: sudo snap install firefox
+<TIME> [INFO] Dry run: would install firefox with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y firefox
+--- SHTUFF_APP_ORDER and --installer override it
+<TIME> [INFO] Dry run: would install firefox with snap: sudo snap install firefox
+<TIME> [INFO] Dry run: would install firefox with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y firefox
+<TIME> [WARN] SHTUFF_APP_ORDER has "bogus", which is not an installer; ignoring it
+<TIME> [INFO] Dry run: would install firefox with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y firefox
+<TIME> [WARN] install: firefox cannot use brew here (not present, or no --brew entry); using flatpak
+<TIME> [INFO] Dry run: would install firefox with flatpak: flatpak install --user --noninteractive -y org.mozilla.firefox
+--- casks are for macOS only
+<TIME> [INFO] Dry run: would install editor with flatpak: flatpak install --user --noninteractive -y com.visualstudio.code
+<TIME> [INFO] Dry run: would install editor with cask: brew install --cask visual-studio-code
+<TIME> [INFO] Dry run: would remove editor with cask: brew uninstall --cask visual-studio-code
+--- no installer for the app returns 2
+<TIME> [ERROR] install: none of the installers for firefox is available here (flatpak snap apt)
+exit 2
+--- real runs: flatpak needs no sudo, snap does
+<TIME> [INFO] Installing firefox
+<TIME> [INFO] Installed firefox
+exit 0
+flatpak install --user --noninteractive -y org.mozilla.firefox
+<TIME> [INFO] Installing firefox
+<TIME> [INFO] Installed firefox
+exit 0
+sudo -v
+sudo snap install firefox
+snap install firefox

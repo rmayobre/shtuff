@@ -1,0 +1,50 @@
+--- definitions
+web: 0
+only-dnf: 0
+fallback: 0
+firefox: 0
+--- is_supported
+web: 0
+only-dnf: 1
+fallback and web: 0
+web and only-dnf: 1
+--- a new definition replaces the old one
+web without apt: 1
+--- is_installed
+curl: 0
+nano: 1
+dpkg-query -W -f=${Status} curl
+dpkg-query -W -f=${Status} nano
+--- usage errors
+<TIME> [ERROR] dependency: a name is required first
+no name: 64
+<TIME> [ERROR] dependency: a name is required first
+flag first: 64
+<TIME> [ERROR] dependency: web needs at least one package list
+no lists: 64
+<TIME> [ERROR] dependency: --apt needs at least one package
+empty list: 64
+<TIME> [ERROR] dependency: unknown flag: --flatpak
+app installer: 64
+<TIME> [ERROR] dependency: --prefer needs one of: apt dnf yum pacman zypper apk brew
+bad prefer: 64
+<TIME> [ERROR] dependency: unexpected value "curl"; package names follow an installer flag
+value before a flag: 64
+<TIME> [ERROR] app: --flatpak needs at least one package
+app empty list: 64
+<TIME> [ERROR] app: unknown flag: --prefer
+app prefer: 64
+<TIME> [ERROR] app: takes no default list; name each installer
+app default list: 64
+<TIME> [ERROR] is_supported: expected --dependency NAMES
+is_supported without flag: 64
+<TIME> [ERROR] is_supported: unknown dependency: nothing
+unknown dependency: 64
+<TIME> [ERROR] is_installed: expected one package name
+is_installed without name: 64
+<TIME> [ERROR] is_installed: expected one package name
+is_installed two names: 64
+--- no package manager
+<TIME> [ERROR] is_installed: no supported package manager found
+is_installed: 2
+is_supported: 1

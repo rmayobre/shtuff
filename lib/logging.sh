@@ -27,7 +27,7 @@ _read_setting() {
         *"<$rs_name=$rs_value>"*) ;;
         *)
             _shtuff_warned_settings="${_shtuff_warned_settings:-}<$rs_name=$rs_value>"
-            warn "$rs_name is \"$rs_value\", which is not one of: $*; using $rs_default"
+            warn "$rs_name is \"$rs_value\", which is not one of: $*; using ${rs_default:-the default}"
             ;;
     esac
     # Set last: the warning above reads other settings through this same variable.

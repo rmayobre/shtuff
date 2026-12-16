@@ -1,0 +1,35 @@
+--- the flag
+<TIME> [INFO] Installing web
+<TIME> [INFO] Installed web, exit code 0
+exit 0
+sudo -v
+sudo apt-get install apache2 curl
+apt-get install apache2 curl
+--- the setting, with a failure
+<TIME> [INFO] Installing web
+apt-get: cannot handle curl
+<TIME> [ERROR] Failed to install web (apache2, curl), exit code 1
+exit 1
+<TIME> [INFO] Updating package index
+<TIME> [INFO] Updated package index, exit code 0
+update: 0
+sudo -v
+sudo apt-get install apache2 curl
+apt-get install apache2 curl
+sudo -v
+sudo apt-get update
+apt-get update
+--- auto and off are not interactive
+<TIME> [INFO] Installing curl
+<TIME> [INFO] Installed curl
+exit 0
+<TIME> [INFO] Installing curl
+<TIME> [INFO] Installed curl
+exit 0
+<TIME> [WARN] SHTUFF_INTERACTIVE is "sometimes", which is not one of: auto on off; using auto
+<TIME> [INFO] Installing curl
+<TIME> [INFO] Installed curl
+invalid value: 0
+--- a dry run shows the interactive command
+<TIME> [INFO] Dry run: would install web with apt: sudo apt-get install apache2 curl
+<TIME> [INFO] Dry run: would clean the package cache and orphans with apt: sudo apt-get clean; sudo apt-get autoremove

@@ -1,0 +1,112 @@
+--- dry runs for every system manager
+<TIME> [INFO] Dry run: would update the package index with apt: sudo apt-get update
+<TIME> [INFO] Dry run: would upgrade the packages with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
+<TIME> [INFO] Dry run: would clean the package cache with apt: sudo apt-get clean
+<TIME> [INFO] Dry run: would clean the package cache and orphans with apt: sudo apt-get clean; sudo env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
+<TIME> [INFO] Dry run: would update the package index with dnf: sudo dnf makecache
+<TIME> [INFO] Dry run: would upgrade the packages with dnf: sudo dnf upgrade -y
+<TIME> [INFO] Dry run: would clean the package cache with dnf: sudo dnf clean all
+<TIME> [INFO] Dry run: would clean the package cache and orphans with dnf: sudo dnf clean all; sudo dnf autoremove -y
+<TIME> [INFO] Dry run: would update the package index with yum: sudo yum makecache
+<TIME> [INFO] Dry run: would upgrade the packages with yum: sudo yum update -y
+<TIME> [INFO] Dry run: would clean the package cache with yum: sudo yum clean all
+<TIME> [INFO] Dry run: would clean the package cache and orphans with yum: sudo yum clean all; sudo yum autoremove -y
+<TIME> [INFO] Dry run: would update the package index with pacman: sudo pacman -Sy
+<TIME> [INFO] Dry run: would upgrade the packages with pacman: sudo pacman -Syu --noconfirm
+<TIME> [INFO] Dry run: would clean the package cache with pacman: sudo pacman -Sc --noconfirm
+<TIME> [INFO] Dry run: would clean the package cache and orphans with pacman: sudo pacman -Sc --noconfirm; sudo pacman -Rns --noconfirm $(pacman -Qdtq)
+<TIME> [INFO] Dry run: would update the package index with zypper: sudo zypper --non-interactive refresh
+<TIME> [INFO] Dry run: would upgrade the packages with zypper: sudo zypper --non-interactive update
+<TIME> [INFO] Dry run: would clean the package cache with zypper: sudo zypper --non-interactive clean --all
+<TIME> [WARN] clean: zypper cannot remove orphans; cleaning the package cache only
+<TIME> [INFO] Dry run: would clean the package cache with zypper: sudo zypper --non-interactive clean --all
+<TIME> [INFO] Dry run: would update the package index with apk: sudo apk update
+<TIME> [INFO] Dry run: would upgrade the packages with apk: sudo apk upgrade
+<TIME> [INFO] Dry run: would clean the package cache with apk: sudo apk cache clean
+<TIME> [INFO] Dry run: would clean the package cache and orphans with apk: sudo apk cache clean
+<TIME> [INFO] Dry run: would update the package index with brew: brew update
+<TIME> [INFO] Dry run: would upgrade the packages with brew: brew upgrade
+<TIME> [INFO] Dry run: would clean the package cache with brew: brew cleanup
+<TIME> [INFO] Dry run: would clean the package cache and orphans with brew: brew cleanup; brew autoremove
+--- dry runs for the app installers
+<TIME> [INFO] Dry run: would update the package index with flatpak: flatpak update --user --appstream --noninteractive -y
+<TIME> [INFO] Dry run: would upgrade the packages with flatpak: flatpak update --user --noninteractive -y
+<TIME> [INFO] Dry run: would clean the package cache with flatpak: flatpak uninstall --user --unused --noninteractive -y
+<TIME> [INFO] Dry run: would clean the package cache and orphans with flatpak: flatpak uninstall --user --unused --noninteractive -y
+<TIME> [INFO] Dry run: would upgrade the packages with snap: sudo snap refresh
+<TIME> [ERROR] update: snap has nothing to update
+snap update: 2
+<TIME> [ERROR] clean: snap has nothing to clean
+snap clean: 2
+--- real runs through the fakes
+<TIME> [INFO] Updating package index
+<TIME> [INFO] Updated package index
+exit 0
+<TIME> [INFO] Upgrading packages
+<TIME> [INFO] Upgraded packages
+exit 0
+<TIME> [INFO] Cleaning package cache
+<TIME> [INFO] Cleaned package cache
+exit 0
+<TIME> [INFO] Cleaning package cache and orphans
+<TIME> [INFO] Cleaned package cache and orphans
+exit 0
+sudo -v
+sudo apt-get update
+apt-get update
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
+apt-get upgrade -y
+sudo -v
+sudo apt-get clean
+apt-get clean
+sudo -v
+sudo apt-get clean
+apt-get clean
+sudo env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
+apt-get autoremove -y
+<TIME> [INFO] Tidying
+<TIME> [INFO] Tidy
+as root: 0
+apt-get clean
+apt-get autoremove -y
+<TIME> [INFO] Cleaning package cache and orphans
+<TIME> [INFO] Cleaned package cache and orphans
+pacman, no orphans: 0
+sudo -v
+sudo pacman -Sc --noconfirm
+pacman -Sc --noconfirm
+pacman -Qdtq
+<TIME> [INFO] Upgrading packages
+<TIME> [INFO] Upgraded packages
+brew: 0
+brew upgrade
+--- failures
+<TIME> [INFO] Cleaning package cache and orphans
+<TIME> [ERROR] Failed to clean package cache and orphans
+apt-get: cannot handle autoremove
+<TIME> [INFO] clean: apt-get exited with code 1
+failed: 1
+<TIME> [ERROR] update: root is needed for apt-get, and the sudo check failed
+sudo failed: 3
+sudo -v
+sudo apt-get clean
+apt-get clean
+sudo env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
+apt-get autoremove -y
+sudo -v
+<TIME> [ERROR] update: flatpak is not available here
+flatpak missing: 2
+<TIME> [ERROR] update: no supported package manager found
+no manager: 2
+--- usage errors
+<TIME> [ERROR] update: takes no arguments, got "now"
+argument: 64
+<TIME> [ERROR] update: unknown flag: --remove-orphans
+orphans flag on update: 64
+<TIME> [ERROR] upgrade: unknown installer: pip
+unknown installer: 64
+<TIME> [ERROR] clean: unknown installer: cask
+cask: 64
+<TIME> [ERROR] clean: --installer needs a value
+flag without value: 64

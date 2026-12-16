@@ -1,0 +1,119 @@
+--- install as a normal user uses sudo, checked first
+<TIME> [INFO] Installing web
+<TIME> [INFO] Installed web
+exit 0
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 curl
+apt-get install -y apache2 curl
+--- as root there is no sudo
+<TIME> [INFO] Installing web
+<TIME> [INFO] Installed web
+exit 0
+apt-get install -y apache2 curl
+--- plain names, flags on either side
+<TIME> [INFO] Installing curl, jq
+<TIME> [INFO] Installed curl, jq
+exit 0
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl jq
+apt-get install -y curl jq
+--- several definitions in one call
+<TIME> [INFO] Installing web
+<TIME> [INFO] Installed web
+<TIME> [INFO] Installing db
+<TIME> [INFO] Installed db
+exit 0
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 curl
+apt-get install -y apache2 curl
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y postgresql
+apt-get install -y postgresql
+--- remove
+<TIME> [INFO] Removing web
+<TIME> [INFO] Removed web
+<TIME> [INFO] Removing jq
+<TIME> [INFO] Removed jq
+exit 0
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y apache2 curl
+apt-get remove -y apache2 curl
+sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y jq
+apt-get remove -y jq
+--- custom messages
+<TIME> [INFO] Getting curl
+<TIME> [INFO] Got curl
+exit 0
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+apt-get install -y curl
+--- a failure names the packages, and returns 1
+<TIME> [INFO] Installing web
+<TIME> [ERROR] Failed to install web (apache2, curl)
+apt-get: cannot handle curl
+<TIME> [INFO] install: apt-get exited with code 1
+exit 1
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 curl
+apt-get install -y apache2 curl
+--- each mode reports every failed package
+<TIME> [INFO] Installing apache2
+<TIME> [INFO] Installed apache2
+<TIME> [INFO] Installing curl
+<TIME> [ERROR] Failed to install curl
+apt-get: cannot handle curl
+<TIME> [INFO] install: apt-get exited with code 1
+<TIME> [ERROR] Failed to install web: curl
+exit 1
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y apache2
+apt-get install -y apache2
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+apt-get install -y curl
+<TIME> [INFO] Installing apache2
+<TIME> [INFO] Installed apache2
+<TIME> [INFO] Installing curl
+<TIME> [INFO] Installed curl
+<TIME> [INFO] Installed web
+exit 0
+sudo -v
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y apache2
+apt-get install -y apache2
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+apt-get install -y curl
+--- dry run runs nothing and checks no sudo
+<TIME> [INFO] Dry run: would install web with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 curl
+exit 0
+<TIME> [INFO] Dry run: would remove curl with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y curl
+exit 0
+<TIME> [INFO] Dry run: would install curl with apt: env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+exit 0
+--- sudo failures return 3 and install nothing
+<TIME> [ERROR] install: root is needed for apt-get, and the sudo check failed
+exit 3
+sudo -v
+<TIME> [ERROR] install: root is needed for apt-get, and sudo is not available
+no sudo: exit 3
+--- not supported returns 2 before anything is installed
+<TIME> [ERROR] install: only-dnf has no package list for apt and no default list
+exit 2
+<TIME> [ERROR] install: no supported package manager found
+no manager: exit 2
+--- usage errors
+<TIME> [ERROR] install: name a dependency, an app, or packages
+nothing named: 64
+<TIME> [ERROR] install: --dependency needs at least one name
+empty list: 64
+<TIME> [ERROR] install: unknown dependency: nothing
+unknown dependency: 64
+<TIME> [ERROR] install: unknown app: nothing
+unknown app: 64
+<TIME> [ERROR] install: unknown installer: pip
+unknown installer: 64
+<TIME> [ERROR] install: --style must be auto, spinner, bar, or none, not "fancy"
+bad style: 64
+<TIME> [ERROR] install: unknown flag: --bogus
+unknown flag: 64
+<TIME> [ERROR] install: --pending needs a value
+flag without value: 64
+<TIME> [ERROR] install: invalid package name: "-y"
+flag-like name: 64

@@ -154,8 +154,12 @@ close_async_processes() {
     for ca_pid in $(_list_kv_keys shtuff_task_capture); do
         ca_command=$(_get_kv shtuff_task_command "$ca_pid")
         if kill -0 "$ca_pid" 2>/dev/null; then
-            _end_task_process "$ca_pid"
-            wait "$ca_pid" 2>/dev/null
+            # Quiet while ending and reaping it: bash 4.2 reports a killed background
+            # job ("Terminated") on the shell's error output when it notices it ended.
+            {
+                _end_task_process "$ca_pid"
+                wait "$ca_pid"
+            } 2>/dev/null
             warn "A task was never awaited and was ended: $ca_command"
         else
             wait "$ca_pid" 2>/dev/null

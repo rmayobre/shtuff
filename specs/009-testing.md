@@ -41,6 +41,7 @@ Confirmed by the user. A spinner prints a number of frames that depends on timin
   - `expect TEXT` waits until the text appears in the output, after the previous match.
   - `send TEXT` types the text followed by Enter.
   - `send-raw TEXT` types without Enter, with `^D` for Ctrl-D and `^C` for Ctrl-C.
+  - `wait-hidden` waits up to 5 seconds until the terminal stops echoing, so the next key reaches a hidden read that is fully set up. Added at the step 5 review: without it, a Ctrl-C could arrive before the read had started, and the result depended on timing.
   - `exit CODE` checks that the shell finishes with that exit code.
 - **Matching uses cleaned text:** the helper removes ANSI escape codes and treats carriage returns as line breaks before it looks for text, so a redrawn spinner line does not hide a message.
 - **Fixed terminal size:** 80 columns by 24 rows.

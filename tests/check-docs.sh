@@ -17,7 +17,7 @@ status=0
 
 # --- headers ---
 # shellcheck disable=SC2013 # Function names are single words.
-for name in $(sed -n 's/^_export[ \t][ \t]*\([A-Za-z0-9_]*\).*/\1/p' "$repo"/lib/*.sh); do
+for name in $(sed -n 's/^_export[[:space:]][[:space:]]*\([A-Za-z0-9_]*\).*/\1/p' "$repo"/lib/*.sh); do
     if ! grep -q "^# Function: $name\$" "$repo"/lib/*.sh; then
         printf 'check    %-28s %s has no header comment\n' "headers" "$name"
         status=1
@@ -30,7 +30,7 @@ headers_status=$status
 # --- settings ---
 # Variables in code: every line that is not a whole-line comment.
 in_code=$(cat "$repo/shtuff" "$repo"/lib/*.sh "$repo"/flavors/*.sh |
-    grep -v '^[ \t]*#' |
+    grep -v '^[[:space:]]*#' |
     grep -o '[^A-Za-z0-9_]SHTUFF_[A-Z0-9_]*' | sed 's/^.//' | sort -u)
 # Variables in headers: the Settings and Globals fields.
 in_headers=$(cat "$repo/shtuff" "$repo"/lib/*.sh | awk '

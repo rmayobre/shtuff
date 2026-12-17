@@ -52,15 +52,15 @@ jobs:
       - name: Real-install tests
         run: tests/run.sh --install
 
-  # macOS: zsh and Homebrew are the Mac path. The system bash is 3.2, so the runner
-  # tests it as the ash flavor.
+  # macOS: zsh, Homebrew, and BSD tools. The system bash is 3.2, below the minimum, so
+  # Homebrew's bash is tested here; the old-bash job tests the 3.2 fallback.
   macos:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install dash
-        run: sh tests/ci/install-deps.sh
+      - name: Install bash and dash
+        run: sh tests/ci/install-deps.sh && bash --version | head -n 1
       - name: Parity tests
         run: tests/run.sh
 

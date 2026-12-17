@@ -360,7 +360,7 @@ $name" ;;
         return
     fi
 
-    run_dir=$(mktemp -d "${TMPDIR:-/tmp}/shtuff-test.XXXXXX") || {
+    run_dir=$(mktemp -d "$tmp_base/shtuff-test.XXXXXX") || {
         record FAIL "$name" "$shell_name (could not create a temporary directory)"
         fail_count=$((fail_count + 1))
         return
@@ -421,6 +421,11 @@ $(cat "$run_dir/diff")
 }
 
 # --- Checks (spec 009) -------------------------------------------------------
+# The folder for temporary files, without a trailing slash: macOS sets TMPDIR with one,
+# and a doubled slash in the paths would keep the output cleaning from matching them.
+tmp_base=${TMPDIR:-/tmp}
+while [ "$tmp_base" != / ] && [ "${tmp_base%/}" != "$tmp_base" ]; do tmp_base=${tmp_base%/}; done
+
 checks_failed=0
 run_checks() {
     if [ -d "$REPO_DIR/lib" ]; then
@@ -464,7 +469,7 @@ if [ -z "$selected" ] && [ -d "$REPO_DIR/docs" ] && [ -n "$ran_shells" ]; then
     if ! sh "$TESTS_DIR/check-examples.sh" "$REPO_DIR/docs" "$SHTUFF_ROOT" $ran_shells; then
         checks_failed=1
     fi
-    reference_dir=$(mktemp -d "${TMPDIR:-/tmp}/shtuff-reference.XXXXXX") || exit 1
+    reference_dir=$(mktemp -d "$tmp_base/shtuff-reference.XXXXXX") || exit 1
     # shellcheck disable=SC2086 # The shell list is split on purpose.
     if ! sh "$REPO_DIR/website/generate-reference.sh" "$reference_dir" >/dev/null ||
         ! sh "$TESTS_DIR/check-examples.sh" --syntax-only "$reference_dir" "$SHTUFF_ROOT" $ran_shells; then

@@ -13,7 +13,7 @@ fi
 
 status=0
 count=0
-names=$(sed -n 's/^#[ \t]*override:[ \t]*\([A-Za-z_][A-Za-z0-9_]*\).*/\1/p' "$1"/*.sh 2>/dev/null)
+names=$(sed -n 's/^#[[:space:]]*override:[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\).*/\1/p' "$1"/*.sh 2>/dev/null)
 for name in $names; do
     count=$((count + 1))
     test_file=$2/override-$name.sh

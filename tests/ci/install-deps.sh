@@ -18,8 +18,9 @@ elif command -v pacman >/dev/null 2>&1; then
 elif command -v apk >/dev/null 2>&1; then
     apk add --no-cache bash zsh python3 procps findutils diffutils coreutils
 elif command -v brew >/dev/null 2>&1; then
-    # macOS ships bash 3.2 and zsh; dash comes from Homebrew. No BusyBox on macOS.
-    brew install dash
+    # macOS ships bash 3.2, older than the 4.2 minimum (the old-bash job tests its
+    # fallback), so a current bash comes from Homebrew, as does dash. No BusyBox.
+    brew install bash dash
 else
     echo "install-deps.sh: no supported package manager found" >&2
     exit 1

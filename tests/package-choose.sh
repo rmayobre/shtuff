@@ -55,6 +55,7 @@ install --installer brew --app firefox
 echo "--- casks are for macOS only"
 app editor --cask visual-studio-code --flatpak com.visualstudio.code
 make_fake_system brew flatpak
+SHTUFF_PLATFORM=linux
 install --app editor
 SHTUFF_PLATFORM=macos
 install --app editor

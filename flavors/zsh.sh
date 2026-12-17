@@ -164,11 +164,26 @@ _quiet_jobs() {
     "$@"
 }
 
+# Reads a line with the typing hidden into _shtuff_secret, in the calling shell (spec
+# 002). zsh's read -s does not turn echo back on before the script's own INT trap runs,
+# so the caller (question --secret) saves the terminal and wraps the signal traps.
+# At a terminal the read runs in its own child, so a signal always ends it: zsh would
+# go on reading after a trap that does not exit, now with the typing shown.
+# Returns 1 at the end of input, or when a signal ended the read.
 _read_secret() {
     emulate -L zsh
-    local line
-    IFS= read -rs line || return 1
-    print -r -- "$line"
+    local line code
+    _shtuff_secret=""
+    if [[ -t 0 ]]; then
+        line=$(IFS= read -rs line || exit 1; print -rn -- "$line.")
+        code=$?
+        line=${line%.}
+    else
+        IFS= read -r line
+        code=$?
+    fi
+    (( code == 0 )) || return 1
+    _shtuff_secret=$line
 }
 
 # The zshexit hook that runs the EXIT command kept by _set_trap.

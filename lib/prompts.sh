@@ -171,6 +171,68 @@ _read_answer_line() {
 }
 
 # Stores the cancel: the variable is unset, the log says so, and the code is 2.
+# Asks for hidden input: prints the prompt TEXT and reads a line into _shtuff_secret
+# with the typing hidden (_read_secret, spec 002). At a terminal, Ctrl-C, a hangup, or
+# TERM must not leave it silent (spec 008), so the terminal settings are saved and the
+# INT, TERM, and HUP traps are wrapped before the prompt appears: a signal at any moment
+# after that puts the terminal back before the script's own trap runs. Everything runs
+# in the calling shell, because traps can only be wrapped there.
+# Usage: _ask_secret TEXT. Returns 1 at the end of input or after a signal.
+_ask_secret() {
+    local as_status
+    _shtuff_secret_tty=""
+    if [ -t 0 ] && _shtuff_secret_tty=$(stty -g 2>/dev/null); then
+        _get_trap INT; _shtuff_secret_int=$_shtuff_trap
+        _get_trap TERM; _shtuff_secret_term=$_shtuff_trap
+        _get_trap HUP; _shtuff_secret_hup=$_shtuff_trap
+        _set_trap INT "_end_secret_read INT"
+        _set_trap TERM "_end_secret_read TERM"
+        _set_trap HUP "_end_secret_read HUP"
+    fi
+    printf '%s' "$1" >&2
+    _read_secret
+    as_status=$?
+    if [ -n "$_shtuff_secret_tty" ]; then
+        stty "$_shtuff_secret_tty"
+        _put_back_traps
+    fi
+    return "$as_status"
+}
+
+# Puts back the INT, TERM, and HUP traps saved by _ask_secret. An empty saved trap means
+# there was none.
+_put_back_traps() {
+    if [ -n "$_shtuff_secret_int" ]; then _set_trap INT "$_shtuff_secret_int"; else trap - INT; fi
+    if [ -n "$_shtuff_secret_term" ]; then _set_trap TERM "$_shtuff_secret_term"; else trap - TERM; fi
+    if [ -n "$_shtuff_secret_hup" ]; then _set_trap HUP "$_shtuff_secret_hup"; else trap - HUP; fi
+}
+
+# Runs when a signal arrives during hidden input: puts the terminal and the script's
+# traps back, then runs the script's own trap for that signal. With no trap of its own,
+# the script ends with the code of the signal, as it would have without the framework.
+# Usage: _end_secret_read SIGNAL
+_end_secret_read() {
+    local es_trap
+    stty "$_shtuff_secret_tty"
+    printf '\n' >&2
+    _shtuff_secret_tty=""
+    _put_back_traps
+    case "$1" in
+        INT) es_trap=$_shtuff_secret_int ;;
+        TERM) es_trap=$_shtuff_secret_term ;;
+        *) es_trap=$_shtuff_secret_hup ;;
+    esac
+    if [ -n "$es_trap" ]; then
+        eval "$es_trap"
+        return
+    fi
+    case "$1" in
+        HUP) exit 129 ;;
+        INT) exit 130 ;;
+        *) exit 143 ;;
+    esac
+}
+
 _cancel_prompt() {
     printf '\n' >&2
     unset "$pr_into"
@@ -340,9 +402,9 @@ question() {
         return
     fi
     if [ "$pr_secret" -eq 1 ]; then
-        printf '%s (input hidden) ' "$pr_text" >&2
-        pr_line=$(_read_secret)
+        _ask_secret "$pr_text (input hidden) "
         pr_status=$?
+        pr_line=$_shtuff_secret
         # The Enter was not echoed, so the next output starts on a new line.
         [ "$pr_status" -ne 0 ] || printf '\n' >&2
     else

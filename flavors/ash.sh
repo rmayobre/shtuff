@@ -169,64 +169,31 @@ _quiet_jobs() {
     return "$status"
 }
 
-# Reads a line with the typing hidden. ash has no read -s, so it turns echo off with
-# stty and restores the terminal afterwards. Restoring on Ctrl-C is added with the
-# prompts (spec 008). Without a terminal there is nothing to hide.
-# Puts back the INT, TERM, and HUP traps saved by _read_secret. An empty saved trap
-# means there was none.
-_put_back_traps() {
-    if [ -n "$1" ]; then _set_trap INT "$1"; else trap - INT; fi
-    if [ -n "$2" ]; then _set_trap TERM "$2"; else trap - TERM; fi
-    if [ -n "$3" ]; then _set_trap HUP "$3"; else trap - HUP; fi
-}
-
-# Runs when a signal arrives during a hidden read: restores the terminal and the traps,
-# then ends with the code of that signal. _read_secret runs inside a command
-# substitution (question --secret), so this ends only that subshell; the script itself
-# got the same Ctrl-C or hangup and reacts with its own traps.
-# Usage: _end_secret_read SIGNAL OLD_INT OLD_TERM OLD_HUP
-_end_secret_read() {
-    eval "$_shtuff_secret_restore"
-    _put_back_traps "$2" "$3" "$4"
-    case "$1" in
-        HUP) exit 129 ;;
-        INT) exit 130 ;;
-        *) exit 143 ;;
-    esac
-}
-
+# Reads a line with the typing hidden into _shtuff_secret, in the calling shell (spec
+# 002). ash has no read -s, so it turns echo off with stty; the caller (question
+# --secret) saved the terminal and wrapped the INT, TERM, and HUP traps first, and puts
+# both back afterwards. Without a terminal there is nothing to hide.
+# Returns 1 at the end of input, or when a signal ended the read.
 _read_secret() {
-    local line saved status old_int old_term old_hup
+    local line status
+    _shtuff_secret=""
     if [ -t 0 ]; then
-        saved=$(stty -g)
-        # Ctrl-C, a hangup, or TERM while the typing is hidden must not leave the
-        # terminal silent (spec 008). The traps put the terminal back and the caller's
-        # own traps back (see _end_secret_read).
-        _get_trap INT; old_int=$_shtuff_trap
-        _get_trap TERM; old_term=$_shtuff_trap
-        _get_trap HUP; old_hup=$_shtuff_trap
-        _shtuff_secret_restore="stty '$saved'; printf '\\n' >&2"
-        _set_trap INT "_end_secret_read INT \"\$old_int\" \"\$old_term\" \"\$old_hup\""
-        _set_trap TERM "_end_secret_read TERM \"\$old_int\" \"\$old_term\" \"\$old_hup\""
-        _set_trap HUP "_end_secret_read HUP \"\$old_int\" \"\$old_term\" \"\$old_hup\""
         stty -echo
         # The read runs in its own child: BusyBox ash holds a trap until its read
         # builtin returns, so Ctrl-C would wait for Enter. The child ends at once on
-        # Ctrl-C, and the traps above run while this shell waits for it.
+        # Ctrl-C, and the caller's traps run when it has ended.
         line=$(
             IFS= read -r line || [ -n "$line" ] || exit 1
             printf '%s.' "$line"
         )
         status=$?
         line=${line%.}
-        stty "$saved"
-        _put_back_traps "$old_int" "$old_term" "$old_hup"
     else
         IFS= read -r line
         status=$?
     fi
     [ "$status" -eq 0 ] || return 1
-    printf '%s\n' "$line"
+    _shtuff_secret=$line
 }
 
 # Nothing to wrap in a POSIX shell: shared functions run as written. A zsh older than

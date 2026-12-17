@@ -7,6 +7,8 @@ Starts COMMAND in an 80x24 pseudo-terminal and follows STEPS_FILE, one step per 
   expect TEXT     wait up to 5 seconds for TEXT after the previous match
   send TEXT       type TEXT followed by Enter
   send-raw TEXT   type TEXT without Enter; ^D is Ctrl-D, ^C is Ctrl-C
+  wait-hidden     wait up to 5 seconds until the terminal stops echoing typed input,
+                  so a key sent next reaches a hidden read that is fully set up
   exit CODE       check that the command finishes with CODE
 Blank lines and lines starting with # are ignored.
 
@@ -45,7 +47,7 @@ def parse_steps(path):
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             verb, _, arg = line.partition(" ")
-            if verb not in ("expect", "send", "send-raw", "exit"):
+            if verb not in ("expect", "send", "send-raw", "wait-hidden", "exit"):
                 sys.exit("pty-run: %s:%d: unknown step: %s" % (path, number, verb))
             if verb == "exit" and not arg.strip().isdigit():
                 sys.exit("pty-run: %s:%d: exit needs a number" % (path, number))
@@ -109,6 +111,15 @@ class Session:
                     return True
                 return False
 
+    def wait_hidden(self):
+        """Waits until echo is off on the terminal (the master shows the slave's modes)."""
+        deadline = time.monotonic() + EXPECT_SECONDS
+        while time.monotonic() < deadline:
+            if not termios.tcgetattr(self.fd)[3] & termios.ECHO:
+                return True
+            self.read(0.02)
+        return False
+
     def send(self, data):
         os.write(self.fd, data)
 
@@ -157,6 +168,9 @@ def main():
             if verb == "expect":
                 if not session.expect(arg):
                     failed = "line %d: expect %s (not seen within %ds)" % (number, arg, EXPECT_SECONDS)
+            elif verb == "wait-hidden":
+                if not session.wait_hidden():
+                    failed = "line %d: wait-hidden (echo still on after %ds)" % (number, EXPECT_SECONDS)
             elif verb == "send":
                 session.send(keys(arg) + b"\r")
             elif verb == "send-raw":

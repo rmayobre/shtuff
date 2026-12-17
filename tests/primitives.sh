@@ -10,5 +10,10 @@ _sleep_short; echo "second short sleep: exit $?"
 _quiet_jobs sh -c 'exit 7'; echo "quiet jobs passes the exit code: $?"
 # shellcheck disable=SC2016 # Expanded by the inner shell.
 _quiet_jobs sh -c 'echo "  arguments: $#, $1"' _ 'one arg'
-echo "secret without a terminal: $(printf 'hunter2\n' | _read_secret) (exit $?)"
-printf '' | _read_secret; echo "secret at end of input: exit $?"
+# _read_secret runs in this shell and stores the line in _shtuff_secret.
+_read_secret <<EOF
+hunter2
+EOF
+# shellcheck disable=SC2154 # Set by _read_secret in the flavor.
+echo "secret without a terminal: $_shtuff_secret (exit $?)"
+_read_secret </dev/null; echo "secret at end of input: exit $?"

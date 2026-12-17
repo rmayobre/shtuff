@@ -121,10 +121,24 @@ _quiet_jobs() {
     return "$status"
 }
 
+# Reads a line with the typing hidden into _shtuff_secret, in the calling shell (spec
+# 002). The caller (question --secret) saved the terminal and wrapped the signal traps.
+# At a terminal the read runs in its own child, so a signal always ends it: bash would
+# go on reading after a trap that does not exit, now with the typing shown.
+# Returns 1 at the end of input, or when a signal ended the read.
 _read_secret() {
-    local line
-    IFS= read -rs line || return 1
-    printf '%s\n' "$line"
+    local line status
+    _shtuff_secret=""
+    if [[ -t 0 ]]; then
+        line=$(IFS= read -rs line || exit 1; printf '%s.' "$line")
+        status=$?
+        line=${line%.}
+    else
+        IFS= read -r line
+        status=$?
+    fi
+    (( status == 0 )) || return 1
+    _shtuff_secret=$line
 }
 
 # Nothing to wrap in bash: shared functions run as written.

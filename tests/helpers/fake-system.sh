@@ -61,7 +61,7 @@ FAKE
     # A BusyBox built to prefer its own applets (as on Arch) runs its id applet even
     # when PATH has the fake one first; a shell function still comes before applets.
     fake_id_path=$fake_bin/id
-    # shellcheck disable=SC2317 # Called by the framework, not here.
+    # shellcheck disable=SC2317,SC2329 # Called by the framework, not here.
     id() { "$fake_id_path" "$@"; }
     cat >"$fake_bin/sudo" <<'FAKE'
 #!/bin/sh

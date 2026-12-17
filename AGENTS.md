@@ -32,16 +32,26 @@ flavors/            # one file per interpreter, loaded after lib/
 tests/              # parity tests and the runner (spec 009)
 specs/              # the design record; not published on the website (spec 012)
 docs/               # user documentation, source of the website (spec 012)
+website/            # Docusaurus site that reads docs/, and the reference generator
 MIGRATION.md        # breaking changes per major version, newest first (spec 010)
+build.sh            # builds a release into dist/ (spec 011)
 ```
-
-The v1 code (`src/`, the `shtuff-*.sh` entry points, `examples/`, and the old docs)
-stays in place until its replacement exists. See "Legacy v1 API".
 
 Release (spec 011): `./build.sh VERSION` writes the single file `shtuff-VERSION.sh`, the
 tarball, and their `.sha256` files to `dist/`. The root file marks the parts the build
 replaces with `# build: begin ...` and `# build: end ...` lines; keep them. CI is in
-`.github/workflows/test.yml`; `release.yml` runs it, then builds and publishes on a `v*` tag.
+`.github/workflows/test.yml`; `release.yml` runs it, then builds and publishes on a `v*` tag,
+and deploys the website through `docs.yml`.
+
+Documentation (spec 012): the reference pages are generated from the header comments
+by `website/generate-reference.sh`; `website/prepare-docs.sh` writes them, and
+`docs/migration.md` from `MIGRATION.md`, into `docs/` (both git-ignored). Every ```` ```sh ````
+block in `docs/` is a tested example: it runs from a folder where the framework is
+`./shtuff.sh`, with `SHTUFF_DRY_RUN=on` and no input. A first line holding `# no-run`
+makes it syntax-only, and `only: bash zsh` limits the shells. Before tagging a release,
+run `website/snapshot-version.sh VERSION` and commit the snapshot; the release fails
+without it. A change that breaks scripts adds a line to `MIGRATION.md` under
+`## Unreleased`.
 
 ## Conventions (details in the specs)
 
@@ -71,7 +81,7 @@ replaces with `# build: begin ...` and `# build: end ...` lines; keep them. CI i
 
 ## How to work
 
-- Work one step at a time in the order the maintainer gave for 2.0.0:
+- 2.0.0 was built one step at a time, in this order:
   1. spec 009: the test runner and its output cleaning, with one trivial test;
   2. specs 001 and 002: detection, the root file, the flavors, the private primitives;
   3. spec 003 (logging), then 004 (task and async);
@@ -91,40 +101,13 @@ replaces with `# build: begin ...` and `# build: end ...` lines; keep them. CI i
 
 ## Checking your work
 
-- Parity tests: `tests/run.sh` (spec 009). Use `--shell NAME` to limit shells and
+- Parity tests: `tests/run.sh` (spec 009). A full run also checks the headers, the
+  settings, and the documentation examples. Use `--shell NAME` to limit shells and
   `--built FILE` to test the single built file (build it first with `./build.sh 0.0.0`).
   `--install` runs real installs and is for CI containers only; the runner refuses a test
   in `tests/install/` without it.
-- ShellCheck modes (spec 009): `dash` for the root file, `lib/`, `flavors/ash.sh`, and
-  tests; `bash` for `flavors/bash.sh`. The zsh flavor gets `zsh -n` instead. Disable a rule
-  only inline, with `# shellcheck disable=` and the reason.
-
----
-
-## Legacy v1 API
-
-This section is not design guidance. It describes only what still exists, so an edit to
-these files does not break them. Remove each item when the new framework replaces it.
-
-- **Entry points.** `shtuff-core.sh`, `shtuff-linux.sh`, `shtuff-mac.sh` source modules
-  from `src/` through `src/loader.sh`. The `-remote` variants fetch them through
-  `src/loader-remote.sh`. Both loaders read the ordered list in `src/manifest.txt`; a new
-  v1 module must be added there. They set `SHTUFF_DIR`, `SHTUFF_PLATFORMS`, and
-  `SHTUFF_INTERP`, which are v1 names and unrelated to the v2 settings, and the v1 global
-  `IS_DRY_RUN`.
-- **Modules.** `src/core/` (graphics, logging, networking, packaging, prompts, utils),
-  `src/linux/` (containers, gpu, networking, system, systemd), and `src/mac/launchd/`
-  (placeholders that always fail). A module may ship `<name>_bash.sh`, `_zsh.sh`, `_ash.sh`
-  variants or one `<name>_posix.sh`. Keep `src/core/` free of bash-4-only syntax.
-- **v1 functions in use by `examples/`.** `info`, `warn`, `error`, `debug` (controlled by
-  `LOG_LEVEL`, with output captured to `VERBOSE_FILE`); `update`, `install`, `uninstall`,
-  `clean`, `dependencies`; `monitor` with the `*_LOADING_STYLE` variables and the
-  `--message`, `--success_msg`, `--error_msg` flags; `copy SRC DEST`, `move SRC DEST`,
-  `delete PATH`; `service`, `timer`; `question`, `options`/`selections` with `--choice`,
-  `confirm`. Never call a `_`-prefixed v1 function from a script.
-- **Headers.** v1 functions use the header fields Function, Description, Arguments,
-  Globals, Returns, Examples. `docs/generate-reference.sh` builds `docs/reference/` from
-  them; rerun it after changing a v1 header.
-- **Examples.** `examples/*.sh` are bash scripts that source the v1 entry points. Check
-  them with `bash -n`, and with `shellcheck` when available.
-- **Tests.** v1 has no tests left. Its old tests were removed with the 2.0.0 runner.
+- ShellCheck modes (spec 009): `dash` for the root file, `build.sh`, `lib/`,
+  `flavors/ash.sh`, tests, and `website/*.sh`; `bash` for `flavors/bash.sh`. The zsh
+  flavor gets `zsh -n` instead. Disable a rule only inline, with
+  `# shellcheck disable=` and the reason.
+- Website: `cd website && npm ci && npm run build` (fails on a broken link).

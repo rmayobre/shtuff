@@ -1,7 +1,8 @@
 # Release workflow for shtuff 2.0 (specs 009 and 011). It starts when a tag such as
 # v2.0.0 is pushed, runs every test job first, then builds the single file and the
 # tarball, computes their checksums, and creates the GitHub release with the matching
-# MIGRATION.md section as its notes.
+# MIGRATION.md section as its notes. Then the documentation website is deployed for the
+# version (docs.yml).
 name: Release
 
 on:
@@ -18,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,3 +50,13 @@ jobs:
             dist/shtuff-${{ steps.version.outputs.version }}.sh.sha256
             dist/shtuff-${{ steps.version.outputs.version }}.tar.gz
             dist/shtuff-${{ steps.version.outputs.version }}.tar.gz.sha256
+
+  docs:
+    needs: release
+    uses: ./.github/workflows/docs.yml
+    with:
+      version: ${{ needs.release.outputs.version }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

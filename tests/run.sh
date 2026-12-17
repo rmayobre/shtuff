@@ -435,6 +435,10 @@ run_checks() {
             checks_failed=1
         fi
     fi
+    # Headers and settings for the generated reference (spec 012).
+    if [ -d "$REPO_DIR/lib" ] && ! sh "$TESTS_DIR/check-docs.sh" "$REPO_DIR"; then
+        checks_failed=1
+    fi
 }
 
 # --- Main --------------------------------------------------------------------
@@ -452,6 +456,22 @@ while IFS= read -r test_file; do
 done <<EOF
 $tests
 EOF
+
+# Documentation examples (spec 012), on a full run only: the hand-written pages run
+# their examples, and the reference generated from the headers is parsed.
+if [ -z "$selected" ] && [ -d "$REPO_DIR/docs" ] && [ -n "$ran_shells" ]; then
+    # shellcheck disable=SC2086 # The shell list is split on purpose.
+    if ! sh "$TESTS_DIR/check-examples.sh" "$REPO_DIR/docs" "$SHTUFF_ROOT" $ran_shells; then
+        checks_failed=1
+    fi
+    reference_dir=$(mktemp -d "${TMPDIR:-/tmp}/shtuff-reference.XXXXXX") || exit 1
+    # shellcheck disable=SC2086 # The shell list is split on purpose.
+    if ! sh "$REPO_DIR/website/generate-reference.sh" "$reference_dir" >/dev/null ||
+        ! sh "$TESTS_DIR/check-examples.sh" --syntax-only "$reference_dir" "$SHTUFF_ROOT" $ran_shells; then
+        checks_failed=1
+    fi
+    rm -rf "$reference_dir"
+fi
 
 if [ -n "$report" ]; then
     printf '%s\n' "$report"

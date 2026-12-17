@@ -734,7 +734,6 @@ _define_packages() {
 #   --prefer INSTALLER  Try this system manager first wherever it is present
 # Returns:
 #   0  - Defined
-#   64 - Usage error
 # Examples:
 #   dependency web --apt apache2 curl --dnf httpd curl -- apache curl
 #   dependency jq --prefer brew --brew jq -- jq
@@ -753,13 +752,14 @@ _export dependency
 # Arguments:
 #   $1 - name (string, required): The app name. It comes first.
 # Flags:
-#   --flatpak, --snap, --cask, --brew, --apt, --dnf, --yum, --pacman, --zypper,
-#   --apk NAMES...      The app's name for that installer (--cask on macOS only)
+#   --flatpak NAMES...  The app's name for Flatpak
+#   --snap NAMES...     The app's name for Snap
+#   --cask NAMES...     The app's Homebrew cask, used on macOS only
+#   --brew, --apt, --dnf, --yum, --pacman, --zypper, --apk NAMES...  The app's name for that manager
 # Settings:
 #   SHTUFF_APP_ORDER (installer names): Machine-wide order that wins over the definition.
 # Returns:
 #   0  - Defined
-#   64 - Usage error
 # Examples:
 #   app firefox --flatpak org.mozilla.firefox --snap firefox --apt firefox
 #   app firefox --cask firefox --flatpak org.mozilla.firefox
@@ -784,7 +784,7 @@ _export app
 #   --installer NAME       Preferred installer for this call
 #   --interactive          Run the package manager in the foreground
 #   --dry-run              Log what would be done, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
 #   SHTUFF_DEPENDENCY_INSTALLER (system manager name): Machine-wide preferred installer.
 #   SHTUFF_APP_ORDER (installer names): Machine-wide app installer order.
@@ -796,7 +796,6 @@ _export app
 #   1  - The package manager failed
 #   2  - Not supported here: no installer, or no list for it
 #   3  - Root is needed and sudo is missing or failed
-#   64 - Usage error
 # Examples:
 #   install curl jq
 #   install --dependency web db --app firefox
@@ -816,15 +815,15 @@ _export install
 #   --installer NAME       Preferred installer for this call
 #   --interactive          Run the package manager in the foreground
 #   --dry-run              Log what would be done, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
-#   As for install.
+#   SHTUFF_DEPENDENCY_INSTALLER, SHTUFF_APP_ORDER, SHTUFF_PACKAGE_MODE, SHTUFF_INTERACTIVE,
+#   SHTUFF_DRY_RUN: As for install.
 # Returns:
 #   0  - Removed (or a dry run)
 #   1  - The package manager failed
 #   2  - Not supported here
 #   3  - Root is needed and sudo is missing or failed
-#   64 - Usage error
 # Examples:
 #   remove --dependency web
 remove() {
@@ -838,7 +837,7 @@ _export remove
 #   --installer NAME  Another installer, such as flatpak
 #   --interactive     Run in the foreground
 #   --dry-run         Log what would be done, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
 #   SHTUFF_INTERACTIVE, SHTUFF_DRY_RUN: As for install.
 # Returns:
@@ -846,7 +845,6 @@ _export remove
 #   1  - The package manager failed
 #   2  - Not supported here
 #   3  - Root is needed and sudo is missing or failed
-#   64 - Usage error
 # Examples:
 #   update
 update() {
@@ -860,7 +858,7 @@ _export update
 #   --installer NAME  Another installer, such as flatpak or snap
 #   --interactive     Run in the foreground
 #   --dry-run         Log what would be done, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
 #   SHTUFF_INTERACTIVE, SHTUFF_DRY_RUN: As for install.
 # Returns:
@@ -868,7 +866,6 @@ _export update
 #   1  - The package manager failed
 #   2  - Not supported here
 #   3  - Root is needed and sudo is missing or failed
-#   64 - Usage error
 # Examples:
 #   upgrade
 #   upgrade --installer flatpak
@@ -885,7 +882,7 @@ _export upgrade
 #   --installer NAME  Another installer, such as flatpak
 #   --interactive     Run in the foreground
 #   --dry-run         Log what would be done, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
 #   SHTUFF_INTERACTIVE, SHTUFF_DRY_RUN: As for install.
 # Returns:
@@ -893,7 +890,6 @@ _export upgrade
 #   1  - The package manager failed
 #   2  - Not supported here
 #   3  - Root is needed and sudo is missing or failed
-#   64 - Usage error
 # Examples:
 #   clean
 #   clean --remove-orphans
@@ -911,7 +907,6 @@ _export clean
 #   0  - Installed
 #   1  - Not installed
 #   2  - No supported package manager
-#   64 - Usage error
 # Examples:
 #   if is_installed curl; then info "curl is here"; fi
 is_installed() {
@@ -935,7 +930,6 @@ _export is_installed
 # Returns:
 #   0  - Supported
 #   1  - Not supported, or no supported package manager
-#   64 - Usage error, such as an unknown dependency
 # Examples:
 #   if is_supported --dependency web; then install --dependency web; fi
 is_supported() {

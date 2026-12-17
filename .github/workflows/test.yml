@@ -22,7 +22,7 @@ jobs:
         run: sudo sh tests/ci/install-deps.sh && sudo apt-get install -y shellcheck
       - name: ShellCheck
         run: |
-          shellcheck -s dash shtuff build.sh lib/*.sh flavors/ash.sh tests/*.sh tests/helpers/*.sh tests/install/*.sh tests/ci/*.sh
+          shellcheck -s dash shtuff build.sh lib/*.sh flavors/ash.sh tests/*.sh tests/helpers/*.sh tests/install/*.sh tests/ci/*.sh website/*.sh
           shellcheck -s bash flavors/bash.sh
           zsh -n flavors/zsh.sh
       - name: Parity tests (source tree)

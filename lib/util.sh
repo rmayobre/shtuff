@@ -11,7 +11,6 @@
 # Returns:
 #   0  - The command succeeded for every item (an empty list is 0)
 #   1  - It failed for one or more items
-#   64 - Usage error, such as no command
 # Examples:
 #   for_each "$answer" setup_tool
 #   if for_each "$tools" install --dry-run; then info "all done"; fi

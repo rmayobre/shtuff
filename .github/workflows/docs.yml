@@ -1,0 +1,60 @@
+# Documentation website (spec 012). Every push and pull request builds the site, which
+# fails on a broken link. The release workflow calls this file with a version: it then
+# checks that the docs were snapshotted for that version's minor line and deploys the
+# site to GitHub Pages. The header and example checks run with the tests (test.yml).
+name: Docs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: The release version, such as 2.0.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install Docusaurus
+        run: npm ci
+      - name: Check the snapshot of this release's docs
+        if: inputs.version != ''
+        run: sh snapshot-version.sh --check "${{ inputs.version }}"
+      - name: Build the website
+        run: npm run build
+      - name: Keep the site for deployment
+        if: inputs.version != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/build
+
+  deploy:
+    if: inputs.version != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

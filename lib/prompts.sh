@@ -194,7 +194,6 @@ _cancel_prompt() {
 #   0  - Yes
 #   1  - No
 #   2  - No answer: cancelled, or nobody to ask and no default
-#   64 - Usage error
 # Examples:
 #   if confirm "Continue?"; then info "going on"; fi
 #   confirm --default no --into wipe "Delete the cache?"
@@ -259,7 +258,6 @@ _export confirm
 # Returns:
 #   0  - Answered
 #   2  - No answer: cancelled, or nobody to ask and no default
-#   64 - Usage error
 # Examples:
 #   options "Which editor?" nano vim code
 #   options --default vim --into editor "Which editor?" nano vim code
@@ -326,7 +324,6 @@ _export options
 # Returns:
 #   0  - Answered
 #   2  - No answer: cancelled, or nobody to ask and no default
-#   64 - Usage error
 # Examples:
 #   question "Project name?"
 #   question --secret --into token "API token?"
@@ -383,7 +380,6 @@ _export question
 # Returns:
 #   0  - Answered
 #   2  - No answer: cancelled, or nobody to ask and no default
-#   64 - Usage error
 # Examples:
 #   selections "Which packages?" nodejs curl unzip
 #   selections --default curl unzip -- "Which packages?" nodejs curl unzip

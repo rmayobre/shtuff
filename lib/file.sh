@@ -377,14 +377,13 @@ _transfer_paths() {
 #   --to DEST         Destination; an existing folder receives the files (required)
 #   --force           Overwrite what exists, with a warning
 #   --dry-run         Log what would be copied, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
 #   SHTUFF_DRY_RUN (on|off, default off): on makes every call a dry run.
 # Returns:
 #   0  - Copied (or a dry run)
 #   1  - A file could not be copied, or a source does not exist
 #   2  - Refused: the destination exists and --force was not given
-#   64 - Usage error
 # Examples:
 #   copy notes.txt --to backup/
 #   copy a.txt b.txt c.txt --to backup/
@@ -403,14 +402,13 @@ _export copy
 #   --to DEST         Destination; an existing folder receives the files (required)
 #   --force           Overwrite what exists, with a warning
 #   --dry-run         Log what would be moved, change nothing
-#   --style, --display, --pending, --success, --failure  As for task (spec 004)
+#   --style, --display, --pending, --success, --failure  As for task
 # Settings:
 #   SHTUFF_DRY_RUN (on|off, default off): on makes every call a dry run.
 # Returns:
 #   0  - Moved (or a dry run)
 #   1  - A file could not be moved, or a source does not exist
 #   2  - Refused: the destination exists and --force was not given
-#   64 - Usage error
 # Examples:
 #   move notes.txt --to archive/
 move() {
@@ -433,7 +431,6 @@ _export move
 #   0  - Deleted (or a dry run)
 #   1  - A path could not be deleted, does not exist, or is a folder without --recursive
 #   2  - Refused: a path is protected
-#   64 - Usage error
 # Examples:
 #   delete notes.txt
 #   delete --recursive build/
@@ -525,7 +522,6 @@ _export delete
 #   0  - Created, or the folder already exists (or a dry run)
 #   1  - Could not be created
 #   2  - Refused: the file exists and --force was not given
-#   64 - Usage error
 # Examples:
 #   create notes.txt
 #   create --directory logs/
@@ -619,7 +615,6 @@ _export create
 #   0  - Written (or a dry run)
 #   1  - Could not be written
 #   2  - Refused: the file exists and neither --force nor --append was given
-#   64 - Usage error
 # Examples:
 #   write --to notes.txt "hello"
 #   echo "hello" | write --to notes.txt --append
@@ -716,7 +711,6 @@ _export write
 # Returns:
 #   0  - It is a file
 #   1  - It is not
-#   64 - Usage error
 # Examples:
 #   if is_file notes.txt; then info "found it"; fi
 is_file() {
@@ -735,7 +729,6 @@ _export is_file
 # Returns:
 #   0  - It is a folder
 #   1  - It is not
-#   64 - Usage error
 # Examples:
 #   if is_directory logs; then info "logs exist"; fi
 is_directory() {

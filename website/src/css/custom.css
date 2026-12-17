@@ -1,0 +1,21 @@
+/* Site colors. Docusaurus reads these variables for links, buttons, and the sidebar. */
+:root {
+  --ifm-color-primary: #2e7d32;
+  --ifm-color-primary-dark: #29712d;
+  --ifm-color-primary-darker: #276a2b;
+  --ifm-color-primary-darkest: #205823;
+  --ifm-color-primary-light: #338937;
+  --ifm-color-primary-lighter: #359039;
+  --ifm-color-primary-lightest: #3ca241;
+  --ifm-code-font-size: 95%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #66bb6a;
+  --ifm-color-primary-dark: #53b358;
+  --ifm-color-primary-darker: #4aac4f;
+  --ifm-color-primary-darkest: #3d8f41;
+  --ifm-color-primary-light: #79c37c;
+  --ifm-color-primary-lighter: #82c785;
+  --ifm-color-primary-lightest: #9ed4a0;
+}

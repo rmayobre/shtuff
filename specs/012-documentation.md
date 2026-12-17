@@ -91,6 +91,8 @@ Confirmed by the user:
 ## Layout
 Confirmed by the user at the step 5 review:
 - **The Docusaurus site lives in `website/`** and reads `../docs`. The generated pages (the reference in `docs/reference/` and `docs/migration.md` from `MIGRATION.md`) are written by `website/prepare-docs.sh` before each build and are ignored by git.
+- **A release proposes its documentation version as a pull request.** Chosen by the user at the step 5 review, over a manual snapshot committed before tagging. After the release is published, the release workflow takes the versions already recorded on the default branch, snapshots the tag's `docs/` as the release's minor line (`website/snapshot-version.sh`), and opens a pull request into the default branch that holds only the recorded version files (`website/versions.json`, `versioned_docs/`, `versioned_sidebars/`). The workflow never pushes to the default branch itself. A patch release replaces the snapshot of its line; if nothing changed, no pull request is opened. A release no longer fails for a missing snapshot.
+- **The website deploys when the snapshot pull request is merged**: a push to the default branch that changes the recorded versions starts the deployment to GitHub Pages, and it can also be started by hand. So the website never shows a version before its snapshot is merged, and "Next" shows the default branch as it is at that moment. My reading of the deploy order, not yet confirmed by the user.
 - **Documentation examples are the `sh` code blocks in the `docs/` pages.** A runnable example sources the framework as `./shtuff.sh`, the single file saved next to the script.
 
 ## Open questions

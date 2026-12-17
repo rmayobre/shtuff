@@ -65,6 +65,7 @@ Confirmed by the user:
 #   --dry-run      Log what would be done, change nothing
 ```
 - **The `Settings:` entries are checked against the code, not the specs.** Confirmed by the user. The specs are prose, so reading settings out of them would break whenever a sentence is reworded. The build fails if the code in `lib/`, `flavors/`, or the root file mentions a `SHTUFF_` variable that no header lists under `Settings:`, and it fails if a header lists a variable the code never mentions. That keeps the settings page in step with the code. Checking that a header matches its spec stays a human job at review time.
+- **The check also counts the `Globals:` field.** Confirmed by the user at the step 5 review. Variables the framework writes for the script to read, such as `SHTUFF_LOG_PATH`, `SHTUFF_INTERPRETER`, and `SHTUFF_PLATFORM`, are listed under `Globals:` rather than `Settings:`, and the check accepts either field.
 
 ## Settings and exit code pages
 - The settings reference (every `SHTUFF_` variable) and the exit codes reference are generated from the headers, using the `Settings:` and `Returns:` fields. Each variable and code is listed in one place only. The hand-written pages hold explanations, not lists. Confirmed by the user.
@@ -87,6 +88,8 @@ Confirmed by the user:
 
 ## Examples
 - **Examples are tested, in two kinds.** Confirmed by the user. A runnable example, the default, is executed by the parity runner (spec 009) under every installed interpreter with `SHTUFF_DRY_RUN=on`, so nothing changes on the machine, and its exit code is checked. An example marked as not runnable, with a `# no-run` comment on its first line, is only parsed by each shell with `sh -n`, `bash -n`, and `zsh -n`. Not-runnable examples cover downloads, real installs, and anything that needs a person to answer. An example that fails either check fails the build.
+- **The examples in the generated reference are only syntax-checked.** Confirmed by the user at the step 5 review. They come from the `Examples:` field of the header comments and are fragments, such as `copy notes.txt --to backup/`, that need files a run would not have. The hand-written pages hold the runnable examples.
+- **An example limited to some shells says so on its first line with `only: SHELL...`**, for example `# no-run: downloads a release; only: bash zsh` on the process substitution page, which dash and ash cannot parse. Confirmed by the user at the step 5 review.
 
 ## Layout
 Confirmed by the user at the step 5 review:

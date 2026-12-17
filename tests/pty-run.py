@@ -61,6 +61,11 @@ class Session:
     def __init__(self, argv):
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
+            # A terminal session starts with the default signal handling. The runner
+            # or CI may have started this script with some signals ignored, which a
+            # non-interactive shell cannot trap again (POSIX), so reset them here.
+            for number in (signal.SIGINT, signal.SIGQUIT, signal.SIGTERM, signal.SIGHUP):
+                signal.signal(number, signal.SIG_DFL)
             try:
                 os.execvp(argv[0], argv)
             except OSError as exc:

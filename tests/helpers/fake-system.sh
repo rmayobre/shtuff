@@ -71,7 +71,10 @@ FAKE
             dnf|yum|zypper) make_fake_manager "$fake_bin" rpm ;;
         esac
     done
-    chmod +x "$fake_bin"/*
+    # Only the fakes: the links point at system tools, which a normal user cannot change.
+    for fake in "$fake_bin"/*; do
+        [ -L "$fake" ] || chmod +x "$fake"
+    done
     FAKE_CALLS=$PWD/calls.log
     : >"$FAKE_CALLS"
     export FAKE_CALLS FAKE_UID FAKE_FAIL_PACKAGES FAKE_INSTALLED FAKE_SUDO_FAIL

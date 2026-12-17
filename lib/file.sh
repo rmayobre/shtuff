@@ -83,10 +83,11 @@ _is_protected_by() {
 }
 
 # Returns 0 when deleting the resolved path would delete a protected path: the path is
-# protected itself, or it is a folder that holds one (spec 007). The list is built in
-# and cannot be changed. Stores the protected path it matched in _shtuff_protected.
+# protected itself, or it is a folder that holds one (spec 007). The built-in list
+# cannot be turned off; SHTUFF_DELETE_PROTECTED adds paths, separated by colons like
+# PATH. Stores the protected path it matched in _shtuff_protected.
 _is_protected_path() {
-    local pp_entry
+    local pp_entry pp_old_ifs pp_target=$1
     for pp_entry in / /bin /boot /dev /etc /home /lib /lib64 /opt /proc /root /sbin \
         /srv /sys /usr /var; do
         _is_protected_by "$1" "$pp_entry" && return 0
@@ -99,7 +100,22 @@ _is_protected_path() {
     # The home folder, and the current folder with its parents (the parents are covered
     # by the rule for folders that hold a protected path).
     _is_protected_by "$1" "${HOME:-/}" && return 0
-    _is_protected_by "$1" "$(pwd -P)"
+    _is_protected_by "$1" "$(pwd -P)" && return 0
+    [ -n "${SHTUFF_DELETE_PROTECTED:-}" ] || return 1
+    pp_old_ifs=$IFS
+    IFS=:
+    _disable_globbing
+    # shellcheck disable=SC2086 # Split on colons, like PATH, so spaces are kept.
+    set -- $SHTUFF_DELETE_PROTECTED
+    _restore_globbing
+    IFS=$pp_old_ifs
+    for pp_entry in "$@"; do
+        [ -n "$pp_entry" ] || continue
+        if _is_protected_by "$pp_target" "$pp_entry"; then
+            return 0
+        fi
+    done
+    return 1
 }
 
 # Prints how many files a path holds: 1 for a file or link, every file inside for a
@@ -411,6 +427,7 @@ _export move
 #   --recursive       Allow deleting folders and everything inside them
 #   --dry-run         Log what would be deleted, change nothing
 # Settings:
+#   SHTUFF_DELETE_PROTECTED (paths separated by colons): Extra protected paths.
 #   SHTUFF_DRY_RUN (on|off, default off): on makes every call a dry run.
 # Returns:
 #   0  - Deleted (or a dry run)

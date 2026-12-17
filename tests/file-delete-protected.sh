@@ -11,6 +11,8 @@ rm() { echo "rm was called: $*"; return 1; }
 mkdir -p work/safe
 cd work || exit 1
 ln -s / root-link
+mkdir -p ../mine/precious
+mine=$(cd .. && pwd -P)/mine
 # PATH gets only the tools delete needs to resolve paths and log, and no rm.
 for tool in dirname basename readlink date find wc tr cat stat sed awk grep ps mktemp; do
     for folder in /usr/bin /bin; do
@@ -40,6 +42,13 @@ echo inside >"$HOME/file.txt"
 delete --recursive "$HOME/.."; echo "holds it: $?"
 delete --recursive "$HOME/"; echo "itself: $?"
 delete "$HOME/file.txt"; echo "inside it is allowed: $?"
+echo "--- SHTUFF_DELETE_PROTECTED adds paths; a folder that holds one is protected too"
+SHTUFF_DELETE_PROTECTED="/nowhere:$mine/precious"
+delete --recursive ../mine; echo "holds it: $?"
+delete --recursive ../mine/precious/; echo "itself: $?"
+echo inside >../mine/precious/file.txt
+delete ../mine/precious/file.txt; echo "inside it is allowed: $?"
+SHTUFF_DELETE_PROTECTED=""
 echo "--- without dry run, a protected path among several stops them all"
 SHTUFF_DRY_RUN=off
 delete safe /etc; echo "exit $?"

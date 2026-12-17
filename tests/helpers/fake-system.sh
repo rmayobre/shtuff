@@ -58,6 +58,11 @@ make_fake_system() {
 #!/bin/sh
 if [ "\$1" = -u ]; then echo "\${FAKE_UID:-1000}"; else exec "$real_id" "\$@"; fi
 FAKE
+    # A BusyBox built to prefer its own applets (as on Arch) runs its id applet even
+    # when PATH has the fake one first; a shell function still comes before applets.
+    fake_id_path=$fake_bin/id
+    # shellcheck disable=SC2317 # Called by the framework, not here.
+    id() { "$fake_id_path" "$@"; }
     cat >"$fake_bin/sudo" <<'FAKE'
 #!/bin/sh
 echo "sudo $*" >>"$FAKE_CALLS"

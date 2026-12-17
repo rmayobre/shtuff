@@ -1,7 +1,13 @@
 supported: 0
+<TIME> [INFO] Updating package index
+<TIME> [INFO] Updated package index
 update: 0
+<TIME> [INFO] Installing tools
+<TIME> [INFO] Installed tools
 install: 0
 installed: 0
 runs: 0
+<TIME> [INFO] Removing tools
+<TIME> [INFO] Removed tools
 remove: 0
 installed after remove: 1

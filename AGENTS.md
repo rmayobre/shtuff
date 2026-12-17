@@ -40,17 +40,18 @@ build.sh            # builds a release into dist/ (spec 011)
 Release (spec 011): `./build.sh VERSION` writes the single file `shtuff-VERSION.sh`, the
 tarball, and their `.sha256` files to `dist/`. The root file marks the parts the build
 replaces with `# build: begin ...` and `# build: end ...` lines; keep them. CI is in
-`.github/workflows/test.yml`; `release.yml` runs it, then builds and publishes on a `v*` tag,
-and deploys the website through `docs.yml`.
+`.github/workflows/test.yml`; `release.yml` runs it, then builds and publishes on a `v*` tag.
+`docs.yml` builds the website on every push.
 
 Documentation (spec 012): the reference pages are generated from the header comments
 by `website/generate-reference.sh`; `website/prepare-docs.sh` writes them, and
 `docs/migration.md` from `MIGRATION.md`, into `docs/` (both git-ignored). Every ```` ```sh ````
 block in `docs/` is a tested example: it runs from a folder where the framework is
 `./shtuff.sh`, with `SHTUFF_DRY_RUN=on` and no input. A first line holding `# no-run`
-makes it syntax-only, and `only: bash zsh` limits the shells. Before tagging a release,
-run `website/snapshot-version.sh VERSION` and commit the snapshot; the release fails
-without it. A change that breaks scripts adds a line to `MIGRATION.md` under
+makes it syntax-only, and `only: bash zsh` limits the shells. On a release, the release
+workflow snapshots the docs as a website version and opens a pull request with it
+(`website/snapshot-pr.sh`); merging that pull request deploys the website
+(`docs-deploy.yml`). A change that breaks scripts adds a line to `MIGRATION.md` under
 `## Unreleased`.
 
 ## Conventions (details in the specs)

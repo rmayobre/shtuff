@@ -1,0 +1,58 @@
+# Deploys the documentation website to GitHub Pages (spec 012). It runs when a change
+# to the recorded versions reaches the default branch, which happens when the pull
+# request opened by the release workflow (website/snapshot-pr.sh) is merged. It can
+# also be started by hand. The site holds every recorded version, plus "Next" from the
+# default branch as it is at that moment.
+name: Deploy docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - website/versions.json
+      - website/versioned_docs/**
+      - website/versioned_sidebars/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install Docusaurus
+        run: npm ci
+      - name: Build the website
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

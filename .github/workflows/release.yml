@@ -1,8 +1,8 @@
 # Release workflow for shtuff 2.0 (specs 009 and 011). It starts when a tag such as
 # v2.0.0 is pushed, runs every test job first, then builds the single file and the
 # tarball, computes their checksums, and creates the GitHub release with the matching
-# MIGRATION.md section as its notes. Then the documentation website is deployed for the
-# version (docs.yml).
+# MIGRATION.md section as its notes. Then it opens a pull request that records the
+# release's documentation as a website version; merging it deploys the website.
 name: Release
 
 on:
@@ -51,12 +51,30 @@ jobs:
             dist/shtuff-${{ steps.version.outputs.version }}.tar.gz
             dist/shtuff-${{ steps.version.outputs.version }}.tar.gz.sha256
 
-  docs:
+  # Records the release's documentation as a website version and opens a pull request
+  # with it into the default branch. Merging it deploys the website (docs-deploy.yml).
+  # The workflow never pushes to the default branch itself.
+  docs-snapshot:
     needs: release
-    uses: ./.github/workflows/docs.yml
-    with:
-      version: ${{ needs.release.outputs.version }}
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
-      pages: write
-      id-token: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install Docusaurus
+        working-directory: website
+        run: npm ci
+      - name: Snapshot the docs and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          sh website/snapshot-pr.sh "${{ needs.release.outputs.version }}"
+          "${{ github.event.repository.default_branch }}"

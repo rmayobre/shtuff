@@ -88,5 +88,10 @@ Confirmed by the user:
 ## Examples
 - **Examples are tested, in two kinds.** Confirmed by the user. A runnable example, the default, is executed by the parity runner (spec 009) under every installed interpreter with `SHTUFF_DRY_RUN=on`, so nothing changes on the machine, and its exit code is checked. An example marked as not runnable, with a `# no-run` comment on its first line, is only parsed by each shell with `sh -n`, `bash -n`, and `zsh -n`. Not-runnable examples cover downloads, real installs, and anything that needs a person to answer. An example that fails either check fails the build.
 
+## Layout
+Confirmed by the user at the step 5 review:
+- **The Docusaurus site lives in `website/`** and reads `../docs`. The generated pages (the reference in `docs/reference/` and `docs/migration.md` from `MIGRATION.md`) are written by `website/prepare-docs.sh` before each build and are ignored by git.
+- **Documentation examples are the `sh` code blocks in the `docs/` pages.** A runnable example sources the framework as `./shtuff.sh`, the single file saved next to the script.
+
 ## Open questions
 - None remaining for documentation.

@@ -25,7 +25,7 @@ Define how scripts get the framework, and how a release is verified. The old sht
 
 ## Confirmed: checksums, names, signatures, and publishing
 - **Checksum algorithm and format:** SHA-256, in a `.sha256` file next to each artifact. Confirmed by the user. A script checks it with `sha256sum` on Linux or `shasum -a 256` on macOS.
-- **File names:** `shtuff-<version>.tar.gz` and `shtuff-<version>.sh`, as the old release step named its tarball. Each checksum file adds `.sha256`, for example `shtuff-2.0.sh.sha256`. Confirmed by the user.
+- **File names:** `shtuff-<version>.tar.gz` and `shtuff-<version>.sh`, as the old release step named its tarball. Each checksum file adds `.sha256`, for example `shtuff-2.0.0.sh.sha256`. Confirmed by the user. The version in the names has no `v` (`shtuff-2.0.0.sh`), while the tag keeps it (`v2.0.0`). Confirmed by the user.
 - **Signatures:** none to start. Checksums only. Confirmed by the user. A checksum next to a download catches corruption, not a replaced release page. If signatures are wanted later, the planned option is keyless signing from the release workflow (Sigstore `cosign` or GitHub build attestations), because it has no long-lived key to protect. Adding it later would not break any script.
 - **Where the artifacts are published:** GitHub releases, built by a workflow that runs when a version tag such as `v2.0.0` is pushed, as the old `release.yml` does for the tarball. The workflow builds the single file, runs the parity tests on it, computes the checksums, and attaches the tarball, the built file, and a checksum for each. Confirmed by the user.
 
@@ -47,6 +47,14 @@ The goal, from the user's original design, is to give a script several ways to b
 ## Versioning and the migration note
 - **Semantic versioning, MAJOR.MINOR.PATCH.** Confirmed by the user. MAJOR for changes that break scripts (a renamed function, a changed return code), MINOR for new functions or options that break nothing, PATCH for bug fixes. The new framework starts at 2.0.0 because it replaces the old Bash-only one. The documentation versions in spec 012 follow the minor line (for example `2.1`).
 - **The migration note is attached to each release.** It lists only the changes that break scripts, and it is a file shipped with the release and shown on the release page. For 2.0.0 it covers: `--choice` becomes plain values, the `answers` array becomes a newline-separated list, `IS_DRY_RUN` becomes `SHTUFF_DRY_RUN`, and `locale` becomes `set_locale` (in the later effort). The file is `MIGRATION.md` in the repository root (spec 010).
+
+## Build details
+Confirmed by the user at the step 5 review:
+- **The version comes from the git tag only.** The release workflow strips the `v` from the tag and passes the rest to the build. No file in the repository holds the version.
+- **`./build.sh VERSION` writes to `dist/`** (ignored by git): `shtuff-VERSION.sh`, `shtuff-VERSION.tar.gz`, and a `.sha256` file for each, in the format `sha256sum -c` and `shasum -a 256 -c` read. The tarball unpacks to a folder `shtuff-VERSION` holding the root file, `lib/`, `flavors/`, `MIGRATION.md`, and `README.md`.
+- The root file marks what the build replaces with `# build: begin NAME` and `# build: end NAME` lines: finding `SHTUFF_HOME` and loading the modules and flavors.
+- **The release notes are the `MIGRATION.md` section for the version**, or a line saying the release breaks nothing.
+- **The v1 code is deleted in 2.0.0**: `src/`, the `shtuff-*.sh` entry points, `examples/`, and the old `docs/`. Its replacement is the new documentation, whose examples are tested (spec 012).
 
 ## Open questions
 - None remaining for distribution.

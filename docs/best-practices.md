@@ -10,8 +10,8 @@ sidebar_position: 3
 Start scripts with `set -eu`. `-e` stops the script when a command fails, and `-u` stops
 it when it reads a variable that was never set, which catches typing mistakes in names.
 `pipefail` makes a pipeline fail when any command in it fails, not only the last one.
-bash, zsh, and BusyBox ash have it, and dash has it from version 0.5.13, so turn it on
-where the shell supports it:
+bash, zsh, and BusyBox ash have it, but older dash releases do not, so turn it on where
+the shell supports it:
 
 ```sh
 #!/bin/sh

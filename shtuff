@@ -70,6 +70,7 @@ case "$(uname -s 2>/dev/null)" in
 esac
 
 # --- Where the framework lives ------------------------------------------------
+# build: begin home (the single built file holds everything, so it skips this part)
 # Stops loading with an error: exit in a script, return in an interactive shell (spec 003).
 _shtuff_fail() {
     printf '%s\n' "$1" >&2
@@ -101,6 +102,8 @@ if [ -z "${SHTUFF_HOME:-}" ] || [ ! -f "$SHTUFF_HOME/lib/logging.sh" ]; then
     esac
 fi
 
+# build: end home
+
 # --- Registering shared functions (spec 002) ----------------------------------
 # Records the name of a public shared function, so the flavor can wrap it later.
 _export() {
@@ -109,12 +112,14 @@ _export() {
 
 # --- Loading ------------------------------------------------------------------
 # Shared modules in a fixed order, then the flavor last so its definitions win.
+# build: begin load (the single built file has the modules inline here, spec 011)
 for _shtuff_module in logging task package file prompts util; do
     # shellcheck disable=SC1090 # The path is only known at run time.
     . "$SHTUFF_HOME/lib/$_shtuff_module.sh"
 done
 # shellcheck disable=SC1090 # The path is only known at run time.
 . "$SHTUFF_HOME/flavors/$SHTUFF_INTERPRETER.sh"
+# build: end load
 
 # --- Initialization -----------------------------------------------------------
 # The one setup step, run after the flavor has loaded (spec 002).

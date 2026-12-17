@@ -128,10 +128,11 @@ if [ -n "$built_file" ]; then
     SHTUFF_ROOT=$(unset CDPATH && cd -- "$(dirname -- "$built_file")" && pwd -P)/$(basename -- "$built_file")
 else
     SHTUFF_ROOT=$REPO_DIR/shtuff
-    # dash and ash cannot find the folder of a sourced file, so name it (spec 002).
-    SHTUFF_HOME=$REPO_DIR
-    export SHTUFF_HOME
 fi
+# dash and ash cannot find the folder of a sourced file, so name it (spec 002). The
+# built file ignores it; tests also use it to find tests/helpers/.
+SHTUFF_HOME=$REPO_DIR
+export SHTUFF_HOME
 export SHTUFF_ROOT
 
 # --- Shells ------------------------------------------------------------------

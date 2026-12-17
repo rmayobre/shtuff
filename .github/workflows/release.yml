@@ -1,3 +1,7 @@
+# Release workflow for shtuff 2.0 (specs 009 and 011). It starts when a tag such as
+# v2.0.0 is pushed, runs every test job first, then builds the single file and the
+# tarball, computes their checksums, and creates the GitHub release with the matching
+# MIGRATION.md section as its notes.
 name: Release
 
 on:
@@ -6,34 +10,40 @@ on:
       - 'v*'
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set version from tag
+      - name: Version from the tag
         id: version
-        run: echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      - name: Build tarball
+      - name: Build the single file and the tarball, with checksums
+        run: ./build.sh "${{ steps.version.outputs.version }}"
+
+      - name: Test the built file
         run: |
-          tar -czf "shtuff-${{ steps.version.outputs.VERSION }}.tar.gz" \
-            shtuff-core.sh \
-            shtuff-linux.sh \
-            shtuff-core-remote.sh \
-            shtuff-linux-remote.sh \
-            shtuff-mac.sh \
-            shtuff-mac-remote.sh \
-            README.md \
-            src/
+          sudo sh tests/ci/install-deps.sh
+          tests/run.sh --built "dist/shtuff-${{ steps.version.outputs.version }}.sh"
 
-      - name: Create GitHub release
+      - name: Release notes from MIGRATION.md
+        run: sh tests/ci/release-notes.sh "${{ steps.version.outputs.version }}" > dist/notes.md
+
+      - name: Create the GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.version.outputs.VERSION }}
-          name: ${{ steps.version.outputs.VERSION }}
-          files: shtuff-${{ steps.version.outputs.VERSION }}.tar.gz
+          tag_name: ${{ github.ref_name }}
+          name: shtuff ${{ steps.version.outputs.version }}
+          body_path: dist/notes.md
+          files: |
+            dist/shtuff-${{ steps.version.outputs.version }}.sh
+            dist/shtuff-${{ steps.version.outputs.version }}.sh.sha256
+            dist/shtuff-${{ steps.version.outputs.version }}.tar.gz
+            dist/shtuff-${{ steps.version.outputs.version }}.tar.gz.sha256

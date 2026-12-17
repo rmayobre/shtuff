@@ -1,0 +1,2 @@
+[WARN] shtuff: bash 3.2 is older than 4.2, using the basic POSIX flavor; use a newer bash or zsh
+flavor: ash

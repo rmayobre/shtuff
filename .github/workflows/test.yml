@@ -1,0 +1,82 @@
+# Tests for shtuff 2.0 (spec 009). The release workflow reuses this file through
+# workflow_call, so a release cannot ship if a test fails.
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # Every push and pull request: ShellCheck, zsh -n, the parity tests under bash, zsh,
+  # dash, and BusyBox ash, and the same tests against the single built file.
+  fast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shells and tools
+        run: sudo sh tests/ci/install-deps.sh && sudo apt-get install -y shellcheck
+      - name: ShellCheck
+        run: |
+          shellcheck -s dash shtuff build.sh lib/*.sh flavors/ash.sh tests/*.sh tests/helpers/*.sh tests/install/*.sh tests/ci/*.sh
+          shellcheck -s bash flavors/bash.sh
+          zsh -n flavors/zsh.sh
+      - name: Parity tests (source tree)
+        run: tests/run.sh
+      - name: Build the single file
+        run: ./build.sh 0.0.0
+      - name: Parity tests (single built file)
+        run: tests/run.sh --built dist/shtuff-0.0.0.sh
+
+  # Real installs, one disposable container per distribution. Pull requests, pushes to
+  # main, by hand, and from the release workflow.
+  containers:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ubuntu:24.04, debian:12, fedora:41, rockylinux:9, archlinux:latest]
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install git and tar for checkout (Rocky)
+        if: startsWith(matrix.image, 'rockylinux')
+        run: dnf install -y git tar
+      - uses: actions/checkout@v4
+      - name: Install shells and tools
+        run: sh tests/ci/install-deps.sh
+      - name: Real-install tests
+        run: tests/run.sh --install
+
+  # macOS: zsh and Homebrew are the Mac path. The system bash is 3.2, so the runner
+  # tests it as the ash flavor.
+  macos:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dash
+        run: sh tests/ci/install-deps.sh
+      - name: Parity tests
+        run: tests/run.sh
+
+  # bash 4.2, the minimum (spec 001), from the official bash image, and the fallback of
+  # bash 3.2 to the ash flavor. The images are Alpine based, where JavaScript actions such
+  # as checkout do not run, so the job checks out on the runner and starts the image by hand.
+  old-bash:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parity tests under bash 4.2
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work bash:4.2 sh -c \
+            'apk add --no-cache python3 procps findutils diffutils coreutils >/dev/null && tests/run.sh --shell bash'
+      - name: Fallback to the ash flavor under bash 3.2
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work bash:3.2 sh -c \
+            'bash tests/ci/bash-fallback.sh 2>&1 | diff tests/ci/bash-fallback.expected -'

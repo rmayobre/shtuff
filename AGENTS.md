@@ -35,8 +35,13 @@ docs/               # user documentation, source of the website (spec 012)
 MIGRATION.md        # breaking changes per major version, newest first (spec 010)
 ```
 
-The v1 code (`src/`, the `shtuff-*.sh` entry points, `examples/`, the old tests and
-docs, `release.yml`) stays in place until its replacement exists. See "Legacy v1 API".
+The v1 code (`src/`, the `shtuff-*.sh` entry points, `examples/`, and the old docs)
+stays in place until its replacement exists. See "Legacy v1 API".
+
+Release (spec 011): `./build.sh VERSION` writes the single file `shtuff-VERSION.sh`, the
+tarball, and their `.sha256` files to `dist/`. The root file marks the parts the build
+replaces with `# build: begin ...` and `# build: end ...` lines; keep them. CI is in
+`.github/workflows/test.yml`; `release.yml` runs it, then builds and publishes on a `v*` tag.
 
 ## Conventions (details in the specs)
 
@@ -87,8 +92,9 @@ docs, `release.yml`) stays in place until its replacement exists. See "Legacy v1
 ## Checking your work
 
 - Parity tests: `tests/run.sh` (spec 009). Use `--shell NAME` to limit shells and
-  `--built FILE` to test the single built file. `--install` runs real installs and is for
-  CI containers only.
+  `--built FILE` to test the single built file (build it first with `./build.sh 0.0.0`).
+  `--install` runs real installs and is for CI containers only; the runner refuses a test
+  in `tests/install/` without it.
 - ShellCheck modes (spec 009): `dash` for the root file, `lib/`, `flavors/ash.sh`, and
   tests; `bash` for `flavors/bash.sh`. The zsh flavor gets `zsh -n` instead. Disable a rule
   only inline, with `# shellcheck disable=` and the reason.
@@ -122,5 +128,3 @@ these files does not break them. Remove each item when the new framework replace
 - **Examples.** `examples/*.sh` are bash scripts that source the v1 entry points. Check
   them with `bash -n`, and with `shellcheck` when available.
 - **Tests.** v1 has no tests left. Its old tests were removed with the 2.0.0 runner.
-- **Release.** `.github/workflows/release.yml` builds the v1 tarball on a `v*` tag. Leave
-  it alone until spec 011 replaces it.

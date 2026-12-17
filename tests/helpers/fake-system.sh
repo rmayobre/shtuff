@@ -50,7 +50,15 @@ make_fake_system() {
     for tool in sh awk sed cat rm wc tr date dirname basename uname stat chmod mkdir \
         sleep ls grep cut env head tail touch cp mv ps mktemp pwd find readlink sort; do
         # The standard folders come first, so a wrapper earlier in PATH is not linked.
-        tool_path=$(PATH=/usr/bin:/bin:$PATH command -v "$tool" 2>/dev/null) || continue
+        # Searched by hand: a BusyBox that prefers its applets (as on Arch) answers
+        # `command -v` with the bare name, not a file to link.
+        tool_path=""
+        for tool_dir in /usr/bin /bin $(printf '%s' "$PATH" | tr ':' ' '); do
+            if [ -x "$tool_dir/$tool" ] && [ ! -d "$tool_dir/$tool" ]; then
+                tool_path=$tool_dir/$tool
+                break
+            fi
+        done
         case "$tool_path" in /*) ln -sf "$tool_path" "$fake_bin/$tool" ;; esac
     done
     real_id=$(command -v id)

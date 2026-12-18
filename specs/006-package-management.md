@@ -6,7 +6,7 @@ Status: Draft
 Provide a consistent API for installing and updating packages that behaves the same on every distribution and on every flavor (bash, zsh, ash), hiding the differences between package managers.
 
 ## Background
-The current shtuff collection already targets several Linux distributions (Ubuntu, Debian, Fedora, Rocky Linux, Arch) and several package managers (APT, DNF, YUM, Pacman, Zypper, Snap, Flatpak). The framework builds on that scope.
+The current shtuff collection already targets several Linux distributions (Ubuntu, Debian, Fedora, Rocky Linux, Arch) and several package managers (APT, DNF, YUM, Pacman, Zypper, Snap, Flatpak). The framework builds on that scope. Version 2.1 adds FreeBSD and its package manager, `pkg`. Confirmed by the user.
 
 ## Requirements (draft)
 - Function names follow spec 005: plain and declarative, with settings as `SHTUFF_` environment variables and options as long flags that come first.
@@ -59,7 +59,8 @@ dependency web \
 - Internally, plain POSIX sh has no arrays, so the ash flavor stores each list as a delimited string. The bash and zsh flavors may use their native arrays and associative arrays.
 
 ### Package manager detection
-- The framework detects the system package manager by checking which commands exist, in a fixed order: `apt-get`, `dnf`, `yum`, `pacman`, `zypper`, `apk`, then `brew`. The first one found wins. `dnf` comes before `yum` because Fedora and Rocky have both. `apk` (Alpine) was in the old shtuff and is kept, and a definition takes an `--apk` list. Confirmed by the user. FreeBSD's `pkg` is not part of 2.0.0.
+- The framework detects the system package manager by checking which commands exist, in a fixed order: `apt-get`, `dnf`, `yum`, `pacman`, `zypper`, `apk`, `pkg`, then `brew`. The first one found wins. `dnf` comes before `yum` because Fedora and Rocky have both. `apk` (Alpine) was in the old shtuff and is kept, and a definition takes an `--apk` list. Confirmed by the user.
+- FreeBSD's `pkg` was added in 2.1. Its installer name and definition flag are `pkg` and `--pkg`. It counts only when `uname -s` prints `FreeBSD`, because illumos and Solaris have an unrelated `pkg` command with different options. FreeBSD keeps `SHTUFF_PLATFORM=unix` (spec 002); there is no separate platform value.
 - Homebrew is the system package manager on macOS, where none of the Linux managers exist, so a Mac resolves to Homebrew. A dependency definition takes a `--brew` list like any other manager.
 - Homebrew is last in the order so that a Linux machine that also has Homebrew installed keeps using its native package manager by default.
 - Snap and Flatpak are not part of this detection. They matter only for apps.
@@ -76,7 +77,7 @@ A user can prefer another installer, such as Homebrew, for a specific set of dep
 ## Privilege
 - The framework runs as the current user and only escalates when the installer needs it.
 - Installers that do not need root, such as Flatpak and Homebrew (which refuses to run as root), run as the current user. Flatpak installs for the current user only (`--user`). Confirmed by the user.
-- The system package managers (`apt-get`, `dnf`, `yum`, `pacman`, `zypper`, `apk`) and Snap use `sudo` when the script is not already running as root. Snap is included because it needs root. Confirmed by the user. When the script is already root, no `sudo` is used.
+- The system package managers (`apt-get`, `dnf`, `yum`, `pacman`, `zypper`, `apk`, `pkg`) and Snap use `sudo` when the script is not already running as root. Snap is included because it needs root. Confirmed by the user. When the script is already root, no `sudo` is used. FreeBSD does not ship `sudo` in its base system, so a FreeBSD script that is not root needs the `sudo` package; other tools such as `doas` are not used.
 - Privilege checking follows the design requirement above and reports problems through the logging functions (spec 003).
 
 ## How operations run
@@ -107,6 +108,7 @@ The commands per installer, confirmed by the user:
 | pacman | `pacman -Sy` | `pacman -Sc --noconfirm` | `pacman -Rns --noconfirm` on the list from `pacman -Qdtq`, skipped when it is empty |
 | zypper | `zypper refresh` | `zypper clean --all` | not supported: a warning, and the cache is cleaned only |
 | apk | `apk update` | `apk cache clean` | nothing, since `apk del` already removes orphans |
+| pkg | `pkg update` | `pkg clean -y` | `pkg autoremove -y` |
 | brew | `brew update` | `brew cleanup` | `brew autoremove` |
 | flatpak | `flatpak update --appstream` | `flatpak uninstall --unused` | nothing more |
 | snap | not supported (2) | not supported (2) | |
@@ -137,11 +139,11 @@ The commands per installer, confirmed by the user:
 
 ## Interactive and non-interactive installs
 Many package managers sometimes stop and ask a question mid-install, such as whether to continue, or a configuration question. `task` launches the command in the background and captures its output, so the prompt text would never appear on screen, and the spinner would appear to spin forever. So:
-- **Non-interactive is the default.** Each installer passes whatever its manager needs to answer prompts automatically, and this is handled inside each installer. For example, APT gets its assume-yes flag and the environment setting that silences configuration questions, Pacman gets its no-confirm flag, and Homebrew has no install confirmation to begin with. No manager can promise zero prompts, because a package's own install script may still ask something.
+- **Non-interactive is the default.** Each installer passes whatever its manager needs to answer prompts automatically, and this is handled inside each installer. For example, APT gets its assume-yes flag and the environment setting that silences configuration questions, Pacman gets its no-confirm flag, `pkg` gets `-y` and `ASSUME_ALWAYS_YES=yes` (which also answers the question `pkg` asks before it bootstraps itself on a fresh system), and Homebrew has no install confirmation to begin with. No manager can promise zero prompts, because a package's own install script may still ask something.
 - **A prompt fails the install.** The framework launches every task with its standard input closed (see spec 004), so anything that tries to ask for an answer gets an immediate end of input instead of waiting forever. The install returns a non-zero exit code and logs what it was trying to ask, with the captured output in the log. It does not stop the script by itself, since errors never stop a script on their own (spec 003). The script decides, so with `set -e` the failed install stops it, and without that the script can check the result and carry on.
 - **An optional flag turns interactive mode on.** `install --interactive --dependency web` runs the package manager in the foreground, attached directly to the terminal, so the user sees its normal output and can answer its prompts. `task` is not used for that call, so there is no indicator, no output capture, and no pending, success, or failure status lines. The framework still logs an info line when the install starts and a result line with the exit code when it finishes. The package manager's own output goes to the screen and is not captured into the log.
 - **A global setting.** `SHTUFF_INTERACTIVE` is `auto` (default), `on`, or `off`. For installs, `auto` and `off` mean non-interactive, and `on` means the package manager runs in the foreground, as with `--interactive`. The per-call `--interactive` flag turns interactive mode on for one call and overrides the setting. There is no `--non-interactive` flag, because the global covers the rare case. The same setting also governs the prompt functions (spec 008). The user chose the bare `--interactive` flag, and confirmed the `SHTUFF_INTERACTIVE` setting with its three values, including that `auto` means different things for installs and for prompts (spec 008).
-- In interactive mode the installer leaves out the flags and the setting that answer prompts automatically (such as `-y`, `--noconfirm`, and `DEBIAN_FRONTEND=noninteractive`), so the manager can ask its questions. Confirmed by the user.
+- In interactive mode the installer leaves out the flags and the setting that answer prompts automatically (such as `-y`, `--noconfirm`, `DEBIAN_FRONTEND=noninteractive`, and `ASSUME_ALWAYS_YES=yes`), so the manager can ask its questions. Confirmed by the user.
 - `remove`, `update`, `upgrade`, and `clean` also accept `--interactive`, because they can ask the same kinds of questions. Confirmed by the user. The `SHTUFF_INTERACTIVE` setting applies to these operations in the same way.
 - The `sudo` password prompt is the exception to closed standard input, because `sudo` reads from the terminal directly. That is why the `sudo` check happens up front.
 

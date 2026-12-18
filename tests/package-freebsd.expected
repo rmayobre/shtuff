@@ -1,0 +1,73 @@
+--- detection: only on FreeBSD, after apk and before brew
+<TIME> [INFO] Dry run: would install tool with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y tool
+<TIME> [INFO] Dry run: would install tool with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y tool
+<TIME> [INFO] Dry run: would install tool with apk: sudo apk add tool
+<TIME> [INFO] Dry run: would install tool with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y tool
+<TIME> [INFO] Dry run: would install tool with brew: brew install tool
+<TIME> [ERROR] install: no supported package manager found
+pkg off FreeBSD: 2
+--- definitions take --pkg, and --prefer pkg
+<TIME> [INFO] Dry run: would install web with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y apache24 curl
+<TIME> [INFO] Dry run: would install other with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y jq
+web supported: 0
+only-apt supported: 1
+<TIME> [INFO] Dry run: would install fresh with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y jq
+<TIME> [INFO] Dry run: would install web with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y apache24 curl
+<TIME> [INFO] Dry run: would install editor with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg install -y vim
+--- dry runs of every operation
+<TIME> [INFO] Dry run: would remove web with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg delete -y apache24 curl
+<TIME> [INFO] Dry run: would update the package index with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg update
+<TIME> [INFO] Dry run: would upgrade the packages with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg upgrade -y
+<TIME> [INFO] Dry run: would clean the package cache with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg clean -y
+<TIME> [INFO] Dry run: would clean the package cache and orphans with pkg: sudo env ASSUME_ALWAYS_YES=yes pkg clean -y; sudo env ASSUME_ALWAYS_YES=yes pkg autoremove -y
+<TIME> [INFO] Dry run: would install web with pkg: sudo pkg install apache24 curl
+<TIME> [INFO] Dry run: would clean the package cache and orphans with pkg: sudo pkg clean; sudo pkg autoremove
+--- real runs through the fakes use sudo
+<TIME> [INFO] Installing web
+<TIME> [INFO] Installed web
+exit 0
+<TIME> [INFO] Removing curl
+<TIME> [INFO] Removed curl
+exit 0
+<TIME> [INFO] Updating package index
+<TIME> [INFO] Updated package index
+exit 0
+<TIME> [INFO] Cleaning package cache and orphans
+<TIME> [INFO] Cleaned package cache and orphans
+exit 0
+sudo -v
+sudo env ASSUME_ALWAYS_YES=yes pkg install -y apache24 curl
+pkg install -y apache24 curl
+sudo -v
+sudo env ASSUME_ALWAYS_YES=yes pkg delete -y curl
+pkg delete -y curl
+sudo -v
+sudo env ASSUME_ALWAYS_YES=yes pkg update
+pkg update
+sudo -v
+sudo env ASSUME_ALWAYS_YES=yes pkg clean -y
+pkg clean -y
+sudo env ASSUME_ALWAYS_YES=yes pkg autoremove -y
+pkg autoremove -y
+--- as root there is no sudo
+<TIME> [INFO] Upgrading packages
+<TIME> [INFO] Upgraded packages
+exit 0
+pkg upgrade -y
+--- interactive mode drops the answers
+<TIME> [INFO] Installing curl
+<TIME> [INFO] Installed curl, exit code 0
+exit 0
+sudo -v
+sudo pkg install curl
+pkg install curl
+--- no sudo returns 3
+<TIME> [ERROR] install: root is needed for pkg, and sudo is not available
+exit 3
+--- is_installed asks pkg info
+curl: 0
+jq: 1
+pkg -N
+pkg info -e curl
+pkg -N
+pkg info -e jq

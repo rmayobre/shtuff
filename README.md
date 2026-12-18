@@ -5,12 +5,12 @@
 Shell stuff: a shell framework for scripts that must run the same everywhere.
 
 One script works in **bash 4.2+**, **zsh 5.0+**, and POSIX shells such as **dash** and
-**BusyBox ash**, on Linux and macOS, with one API for:
+**BusyBox ash**, on Linux, macOS, and FreeBSD, with one API for:
 
 - **Logging**: `error`, `warn`, `info`, `debug`, written to a per-run log file.
 - **Tasks**: `task`, `async`, `await`, with a spinner or a bar and status lines.
 - **Packages**: `install`, `remove`, `update`, `upgrade`, `clean` across APT, DNF, YUM,
-  Pacman, Zypper, APK, Homebrew, Flatpak, and Snap.
+  Pacman, Zypper, APK, FreeBSD pkg, Homebrew, Flatpak, and Snap.
 - **Files**: `copy`, `move`, `delete`, `create`, `write`, with overwrite protection and
   protected paths.
 - **Prompts**: `confirm`, `options`, `question`, `selections`.

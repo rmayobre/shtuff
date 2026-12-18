@@ -13,6 +13,7 @@
 #   FAKE_FAIL_PACKAGES    Package names that make a fake manager fail (exit 1)
 #   FAKE_INSTALLED        Package names that the fake managers report as installed
 #   FAKE_SUDO_FAIL        Set to 1 to make `sudo -v` fail
+#   FAKE_UNAME            What `uname -s` prints (default: the real answer)
 
 # Writes one fake package manager: it records its command line, fails for
 # FAKE_FAIL_PACKAGES, and answers queries from FAKE_INSTALLED.
@@ -28,7 +29,7 @@ for arg in "$@"; do
     done
 done
 case "$name $1" in
-    "pacman -Q"|"apk info"|"brew list"|"flatpak info"|"snap list")
+    "pacman -Q"|"apk info"|"pkg info"|"brew list"|"flatpak info"|"snap list")
         for arg in "$@"; do
             for have in ${FAKE_INSTALLED:-}; do [ "$arg" = "$have" ] && exit 0; done
         done
@@ -47,7 +48,7 @@ make_fake_system() {
     PATH=$fake_real_path
     rm -rf "$fake_bin"
     mkdir -p "$fake_bin"
-    for tool in sh awk sed cat rm wc tr date dirname basename uname stat chmod mkdir \
+    for tool in sh awk sed cat rm wc tr date dirname basename stat chmod mkdir \
         sleep ls grep cut env head tail touch cp mv ps mktemp pwd find readlink sort; do
         # The standard folders come first, so a wrapper earlier in PATH is not linked.
         # Searched by hand: a BusyBox that prefers its applets (as on Arch) answers
@@ -71,6 +72,23 @@ FAKE
     fake_id_path=$fake_bin/id
     # shellcheck disable=SC2317,SC2329 # Called by the framework, not here.
     id() { "$fake_id_path" "$@"; }
+    # Searched by hand like the tools above: `command -v` would find the function below
+    # on a second call.
+    real_uname=""
+    for tool_dir in /usr/bin /bin $(printf '%s' "$PATH" | tr ':' ' '); do
+        if [ -x "$tool_dir/uname" ] && [ ! -d "$tool_dir/uname" ]; then
+            real_uname=$tool_dir/uname
+            break
+        fi
+    done
+    cat >"$fake_bin/uname" <<FAKE
+#!/bin/sh
+if [ "\$1" = -s ] && [ -n "\${FAKE_UNAME:-}" ]; then echo "\$FAKE_UNAME"; else exec "$real_uname" "\$@"; fi
+FAKE
+    # As for id: a function comes before a BusyBox applet.
+    fake_uname_path=$fake_bin/uname
+    # shellcheck disable=SC2317,SC2329 # Called by the framework, not here.
+    uname() { "$fake_uname_path" "$@"; }
     cat >"$fake_bin/sudo" <<'FAKE'
 #!/bin/sh
 echo "sudo $*" >>"$FAKE_CALLS"
@@ -90,7 +108,7 @@ FAKE
     done
     FAKE_CALLS=$PWD/calls.log
     : >"$FAKE_CALLS"
-    export FAKE_CALLS FAKE_UID FAKE_FAIL_PACKAGES FAKE_INSTALLED FAKE_SUDO_FAIL
+    export FAKE_CALLS FAKE_UID FAKE_FAIL_PACKAGES FAKE_INSTALLED FAKE_SUDO_FAIL FAKE_UNAME
     PATH=$fake_bin
     export PATH
 }

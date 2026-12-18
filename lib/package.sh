@@ -8,13 +8,13 @@
 #   shtuff_app_names, shtuff_app_<installer>, shtuff_app_order
 # Package lists are stored as space-separated words; names cannot hold whitespace.
 #
-# Installer names: the system package managers apt dnf yum pacman zypper apk brew (in
-# detection order), and the app installers flatpak snap cask.
+# Installer names: the system package managers apt dnf yum pacman zypper apk pkg brew
+# (in detection order), and the app installers flatpak snap cask.
 
 # Returns 0 when the word is a system package manager (an installer for dependencies).
 _is_system_installer() {
     case "$1" in
-        apt|dnf|yum|pacman|zypper|apk|brew) return 0 ;;
+        apt|dnf|yum|pacman|zypper|apk|pkg|brew) return 0 ;;
     esac
     return 1
 }
@@ -22,7 +22,7 @@ _is_system_installer() {
 # Returns 0 when the word is any installer an app definition can name.
 _is_app_installer() {
     case "$1" in
-        apt|dnf|yum|pacman|zypper|apk|brew|flatpak|snap|cask) return 0 ;;
+        apt|dnf|yum|pacman|zypper|apk|pkg|brew|flatpak|snap|cask) return 0 ;;
     esac
     return 1
 }
@@ -37,8 +37,12 @@ _get_installer_command() {
 }
 
 # Returns 0 when the installer can be used on this machine. Casks exist only on macOS.
+# pkg counts only on FreeBSD: illumos and Solaris have an unrelated pkg command.
 _is_installer_present() {
     if [ "$1" = cask ] && [ "${SHTUFF_PLATFORM:-}" != macos ]; then
+        return 1
+    fi
+    if [ "$1" = pkg ] && [ "$(uname -s 2>/dev/null)" != FreeBSD ]; then
         return 1
     fi
     command -v "$(_get_installer_command "$1")" >/dev/null 2>&1
@@ -48,7 +52,7 @@ _is_installer_present() {
 # _shtuff_pkg_system. Returns 2 when there is none.
 _find_system_manager() {
     local fs_name
-    for fs_name in apt dnf yum pacman zypper apk brew; do
+    for fs_name in apt dnf yum pacman zypper apk pkg brew; do
         if _is_installer_present "$fs_name"; then
             _shtuff_pkg_system=$fs_name
             return 0
@@ -61,7 +65,7 @@ _find_system_manager() {
 # Returns 0 when the installer needs root and the script is not root.
 _needs_sudo() {
     case "$1" in
-        apt|dnf|yum|pacman|zypper|apk|snap) [ "$(id -u)" != 0 ] ;;
+        apt|dnf|yum|pacman|zypper|apk|pkg|snap) [ "$(id -u)" != 0 ] ;;
         *) return 1 ;;
     esac
 }
@@ -156,6 +160,18 @@ _run_package_command() {
             apk info -e "$1" >/dev/null 2>&1
             return
             ;;
+        # ASSUME_ALWAYS_YES also answers the question pkg asks before it bootstraps.
+        "pkg install") set -- env ASSUME_ALWAYS_YES=yes pkg install -y "$@" ;;
+        "pkg remove") set -- env ASSUME_ALWAYS_YES=yes pkg delete -y "$@" ;;
+        "pkg update") set -- env ASSUME_ALWAYS_YES=yes pkg update ;;
+        "pkg upgrade") set -- env ASSUME_ALWAYS_YES=yes pkg upgrade -y ;;
+        "pkg clean") set -- env ASSUME_ALWAYS_YES=yes pkg clean -y ;;
+        "pkg orphans") set -- env ASSUME_ALWAYS_YES=yes pkg autoremove -y ;;
+        "pkg query")
+            # pkg -N checks that pkg is bootstrapped without offering to bootstrap it.
+            pkg -N >/dev/null 2>&1 && pkg info -e "$1" >/dev/null 2>&1
+            return
+            ;;
         "brew install") set -- brew install "$@" ;;
         "brew remove") set -- brew uninstall "$@" ;;
         "brew update"|"cask update") set -- brew update ;;
@@ -191,7 +207,7 @@ _run_package_command() {
         for rp_word in "$@"; do
             shift
             case "$rp_first $rp_word" in
-                "1 env"|*" DEBIAN_FRONTEND=noninteractive"|*" -y"|*" --noconfirm"|*" --non-interactive"|*" --noninteractive")
+                "1 env"|*" DEBIAN_FRONTEND=noninteractive"|*" ASSUME_ALWAYS_YES=yes"|*" -y"|*" --noconfirm"|*" --non-interactive"|*" --noninteractive")
                     rp_first=0
                     continue
                     ;;
@@ -307,7 +323,7 @@ _resolve_packages() {
     rs_wanted=$rs_flag
     [ -n "$rs_wanted" ] || [ "$rs_kind" != dependency ] || rs_wanted=$(_get_kv shtuff_dep_prefer "$rs_name")
     if [ -z "$rs_wanted" ]; then
-        _read_setting SHTUFF_DEPENDENCY_INSTALLER "" apt dnf yum pacman zypper apk brew
+        _read_setting SHTUFF_DEPENDENCY_INSTALLER "" apt dnf yum pacman zypper apk pkg brew
         rs_wanted=$_shtuff_setting
     fi
     if [ -n "$rs_wanted" ] && [ "$rs_wanted" != "$_shtuff_pkg_system" ]; then
@@ -634,7 +650,7 @@ _define_packages() {
     local dp_kind=$1 dp_name=$2 dp_flag="" dp_word dp_order="" dp_prefer="" dp_default=""
     local dp_have_default=0 dp_store dp_prefix
     # shellcheck disable=SC2034 # The lists are read through eval, by installer name.
-    local dp_l_apt="" dp_l_dnf="" dp_l_yum="" dp_l_pacman="" dp_l_zypper="" dp_l_apk=""
+    local dp_l_apt="" dp_l_dnf="" dp_l_yum="" dp_l_pacman="" dp_l_zypper="" dp_l_apk="" dp_l_pkg=""
     # shellcheck disable=SC2034 # As above.
     local dp_l_brew="" dp_l_flatpak="" dp_l_snap="" dp_l_cask=""
     shift 2
@@ -646,7 +662,7 @@ _define_packages() {
                     return 64
                 fi
                 if [ $# -lt 2 ] || ! _is_system_installer "$2"; then
-                    error "$dp_kind: --prefer needs one of: apt dnf yum pacman zypper apk brew"
+                    error "$dp_kind: --prefer needs one of: apt dnf yum pacman zypper apk pkg brew"
                     return 64
                 fi
                 dp_prefer=$2
@@ -701,7 +717,7 @@ _define_packages() {
 
     # A new definition replaces the old one completely.
     case "$dp_kind" in dependency) dp_prefix=shtuff_dep ;; *) dp_prefix=shtuff_app ;; esac
-    for dp_word in apt dnf yum pacman zypper apk brew flatpak snap cask; do
+    for dp_word in apt dnf yum pacman zypper apk pkg brew flatpak snap cask; do
         _unset_kv "${dp_prefix}_$dp_word" "$dp_name"
         eval "dp_store=\$dp_l_$dp_word"
         if [ -n "$dp_store" ]; then
@@ -729,7 +745,7 @@ _define_packages() {
 #   $@ - defaults (string, optional): After --, the package names for any manager
 #        without its own list.
 # Flags:
-#   --apt, --dnf, --yum, --pacman, --zypper, --apk, --brew NAMES...
+#   --apt, --dnf, --yum, --pacman, --zypper, --apk, --pkg, --brew NAMES...
 #                       Package names for that manager
 #   --prefer INSTALLER  Try this system manager first wherever it is present
 # Returns:
@@ -755,7 +771,7 @@ _export dependency
 #   --flatpak NAMES...  The app's name for Flatpak
 #   --snap NAMES...     The app's name for Snap
 #   --cask NAMES...     The app's Homebrew cask, used on macOS only
-#   --brew, --apt, --dnf, --yum, --pacman, --zypper, --apk NAMES...  The app's name for that manager
+#   --brew, --apt, --dnf, --yum, --pacman, --zypper, --apk, --pkg NAMES...  The app's name for that manager
 # Settings:
 #   SHTUFF_APP_ORDER (installer names): Machine-wide order that wins over the definition.
 # Returns:

@@ -91,10 +91,11 @@ Five jobs. The first four were agreed to be recorded, and the fifth was added wi
 3. **macOS job:** zsh and Homebrew are the Mac path, and GitHub offers macOS runners.
 4. **Failure reporting:** a parity difference fails the build and shows the diff in the log.
 5. **Documentation job:** on each release, a job builds the Docusaurus website from `docs/` and deploys it to GitHub Pages (spec 012). It also runs on every pull request, but deploys only on a release, and it fails on a broken link, a public function with no header, or a broken example (spec 012).
+6. **FreeBSD job (added in 2.1):** GitHub has no FreeBSD runner, so an Ubuntu job boots a FreeBSD VM (the `vmactions/freebsd-vm` action) and runs the parity tests under bash, zsh, and dash from `pkg`, then the real-install tests with `--install` as root. The VM is thrown away after the job, so it counts as a disposable container for the install and `delete /` tests. Confirmed by the user.
 ### Triggers, release workflow, setup, and caching
 Confirmed by the user.
 - **Fast job:** every push and every pull request. It runs ShellCheck, the `zsh -n` check, the parity tests under the shells on the Ubuntu runner (bash, zsh, dash, and BusyBox from `apt`), the built single file, and the documentation build.
-- **Container jobs and the macOS job:** pull requests and pushes to `main`, and they can be started by hand with `workflow_dispatch`. Each container job runs the real-install tests with `--install` and skips any shell the image does not have, which the runner already does.
+- **Container jobs, the macOS job, and the FreeBSD job:** pull requests and pushes to `main`, and they can be started by hand with `workflow_dispatch`. Each container job runs the real-install tests with `--install` and skips any shell the image does not have, which the runner already does.
 - **Documentation deploy:** only on a release.
 - **Release workflow:** starts when a tag matching `v*` is pushed. It reuses the same test jobs through `workflow_call`, so a release cannot ship if a test fails. After the tests pass, it builds the tarball and the single file, computes the checksums, creates the GitHub release with the matching `MIGRATION.md` section (spec 011), and deploys the documentation.
 - **Setting up a container:** one script, `tests/ci/install-deps.sh`, installs what the tests need (zsh, Python 3, and so on) using whichever of `apt`, `dnf`, or `pacman` the image has.

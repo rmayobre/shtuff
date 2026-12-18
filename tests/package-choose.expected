@@ -21,7 +21,7 @@
 <TIME> [INFO] Dry run: would install curl with brew: brew install curl
 <TIME> [WARN] install: dnf is not available here; using apt
 <TIME> [INFO] Dry run: would install curl with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
-<TIME> [WARN] SHTUFF_DEPENDENCY_INSTALLER is "nonsense", which is not one of: apt dnf yum pacman zypper apk brew; using the default
+<TIME> [WARN] SHTUFF_DEPENDENCY_INSTALLER is "nonsense", which is not one of: apt dnf yum pacman zypper apk pkg brew; using the default
 <TIME> [INFO] Dry run: would install curl with apt: sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y curl
 --- apps follow the order of the definition
 <TIME> [INFO] Dry run: would install firefox with flatpak: flatpak install --user --noninteractive -y org.mozilla.firefox

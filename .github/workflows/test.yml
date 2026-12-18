@@ -80,3 +80,22 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/work" -w /work bash:3.2 sh -c \
             'bash tests/ci/bash-fallback.sh 2>&1 | diff tests/ci/bash-fallback.expected -'
+
+  # FreeBSD: GitHub has no FreeBSD runner, so a FreeBSD VM boots inside an Ubuntu job
+  # (spec 009). It runs the parity tests under bash, zsh, and dash from pkg, with the
+  # real-install tests, as root; the VM is thrown away afterwards.
+  freebsd:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "15.2"
+          usesh: true
+          copyback: false
+          prepare: sh tests/ci/install-deps.sh
+          run: |
+            freebsd-version
+            tests/run.sh --install

@@ -26,7 +26,7 @@ no lists: 64
 empty list: 64
 <TIME> [ERROR] dependency: unknown flag: --flatpak
 app installer: 64
-<TIME> [ERROR] dependency: --prefer needs one of: apt dnf yum pacman zypper apk brew
+<TIME> [ERROR] dependency: --prefer needs one of: apt dnf yum pacman zypper apk pkg brew
 bad prefer: 64
 <TIME> [ERROR] dependency: unexpected value "curl"; package names follow an installer flag
 value before a flag: 64

@@ -17,6 +17,11 @@ elif command -v pacman >/dev/null 2>&1; then
     pacman -Sy --noconfirm --needed bash zsh dash busybox python procps-ng findutils diffutils
 elif command -v apk >/dev/null 2>&1; then
     apk add --no-cache bash zsh python3 procps findutils diffutils coreutils
+elif [ "$(uname -s)" = FreeBSD ] && command -v pkg >/dev/null 2>&1; then
+    # FreeBSD's own /bin/sh is not one of the runner's shells; dash comes from pkg.
+    # No BusyBox.
+    export ASSUME_ALWAYS_YES=yes
+    pkg install -y bash zsh dash python3
 elif command -v brew >/dev/null 2>&1; then
     # macOS ships bash 3.2, older than the 4.2 minimum (the old-bash job tests its
     # fallback), so a current bash comes from Homebrew, as does dash. No BusyBox.

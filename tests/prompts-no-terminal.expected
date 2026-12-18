@@ -1,0 +1,68 @@
+--- defaults are used
+<TIME> [INFO] prompt confirm "Continue?" -> yes (default)
+confirm yes: 0 answer=yes
+<TIME> [INFO] prompt confirm "Continue?" -> no (default)
+confirm no: 1 answer=no
+<TIME> [INFO] prompt options "Which editor?" -> vim (default)
+options: 0 answer=vim
+<TIME> [INFO] prompt options "Which editor?" -> vs code (default)
+into: 0 editor=vs code
+<TIME> [INFO] prompt question "Project name?" -> answered (default)
+question: 0 answer=demo
+<TIME> [INFO] prompt question "Token?" -> answered (default)
+secret: 0 token=hidden
+<TIME> [INFO] prompt selections "Which packages?" -> curl, unzip (default)
+selections: 0
+curl
+unzip
+<TIME> [INFO] prompt selections "Which packages?" -> curl (default)
+duplicate default: 0
+curl
+<TIME> [INFO] prompt options "Flag-like choice?" -> -y (default)
+dash choice: 0 answer=-y
+--- no default fails with 2 and unsets the answer
+<TIME> [ERROR] no terminal to ask "Continue?": input is closed or not a terminal (this happens inside task and async)
+confirm: 2 answer=unset
+<TIME> [ERROR] no terminal to ask "Which editor?": input is closed or not a terminal (this happens inside task and async)
+options: 2 answer=unset
+<TIME> [ERROR] no terminal to ask "Name?": input is closed or not a terminal (this happens inside task and async)
+question: 2
+<TIME> [ERROR] no terminal to ask "Which?": input is closed or not a terminal (this happens inside task and async)
+selections: 2
+--- SHTUFF_INTERACTIVE=off never asks
+<TIME> [INFO] prompt confirm "Continue?" -> no (default)
+confirm: 1 answer=no
+--- inside a task there is no terminal either
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+<TIME> [INFO] prompt confirm "Inside?" -> yes (default)
+task: 0
+--- usage errors
+<TIME> [ERROR] confirm: the question text is required
+no question: 64
+<TIME> [ERROR] confirm: --default must be yes or no, not "maybe"
+bad confirm default: 64
+<TIME> [ERROR] confirm: takes one question; quote the text
+confirm two values: 64
+<TIME> [ERROR] options: give at least one choice after the question
+no choices: 64
+<TIME> [ERROR] options: the default "emacs" is not one of the choices
+default not a choice: 64
+<TIME> [ERROR] selections: the default "emacs" is not one of the choices
+selections default not a choice: 64
+<TIME> [ERROR] selections: --default needs at least one value
+empty default list: 64
+<TIME> [ERROR] options: --into needs a valid variable name (letters, digits, underscores, not starting with a digit), not "x; echo hacked"
+bad --into: 64
+<TIME> [ERROR] options: --into needs a valid variable name (letters, digits, underscores, not starting with a digit), not "1x"
+digit --into: 64
+<TIME> [ERROR] question: unknown flag: --bogus
+unknown flag: 64
+<TIME> [ERROR] confirm: unknown flag: --secret
+secret on confirm: 64
+<TIME> [ERROR] options: a value cannot contain a newline
+newline in a choice: 64
+<TIME> [ERROR] question: --into needs a variable name
+--into without name: 64

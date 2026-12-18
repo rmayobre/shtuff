@@ -1,0 +1,38 @@
+log path: <LOG>
+--- level debug
+<TIME> [DEBUG] a debug message
+<TIME> [INFO] an info message
+<TIME> [WARN] a warning with  two  spaces
+<TIME> [ERROR] an error in two arguments
+error returns: 0
+--- level info
+<TIME> [INFO] an info message
+<TIME> [WARN] a warning with  two  spaces
+<TIME> [ERROR] an error in two arguments
+error returns: 0
+--- level warn
+<TIME> [WARN] a warning with  two  spaces
+<TIME> [ERROR] an error in two arguments
+error returns: 0
+--- level error
+<TIME> [ERROR] an error in two arguments
+error returns: 0
+--- terminal off printed nothing above
+<TIME> [INFO] on stdout
+<TIME> [INFO] on stderr
+info with no message: 64
+--- the log file
+<TIME> [DEBUG] a debug message
+<TIME> [INFO] an info message
+<TIME> [WARN] a warning with  two  spaces
+<TIME> [ERROR] an error in two arguments
+<TIME> [INFO] an info message
+<TIME> [WARN] a warning with  two  spaces
+<TIME> [ERROR] an error in two arguments
+<TIME> [WARN] a warning with  two  spaces
+<TIME> [ERROR] an error in two arguments
+<TIME> [ERROR] an error in two arguments
+<TIME> [INFO] only in the file
+<TIME> [INFO] on stdout
+<TIME> [INFO] on stderr
+<TIME> [ERROR] info: a message is required

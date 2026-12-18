@@ -1,0 +1,9 @@
+expect Working
+expect All done
+expect Counting
+expect 1 of 3
+expect 2 of 3
+expect Success
+expect Sliding
+expect finished
+exit 0

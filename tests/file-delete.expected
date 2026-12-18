@@ -1,0 +1,32 @@
+--- files and folders
+<TIME> [INFO] Deleted one.txt
+exit 0
+one.txt is gone
+<TIME> [ERROR] Failed to delete folder: it is a folder; use --recursive
+folder without --recursive: 1
+<TIME> [INFO] Deleted folder/
+recursive: 0
+folder is gone
+<TIME> [ERROR] Failed to delete missing.txt: it does not exist
+missing: 1
+<TIME> [INFO] Deleted two.txt
+<TIME> [ERROR] Failed to delete missing.txt: it does not exist
+<TIME> [INFO] Deleted three.txt
+<TIME> [ERROR] Failed to delete 1 of 3 paths: missing.txt
+several, one missing: 1
+<TIME> [INFO] Deleted link
+a link: 0
+the link target is kept
+--- dry run deletes nothing
+<TIME> [INFO] Dry run: would delete four.txt
+exit 0
+<TIME> [INFO] Dry run: would delete four.txt
+setting: 0
+four.txt is kept
+--- usage errors
+<TIME> [ERROR] delete: name at least one path
+nothing: 64
+<TIME> [ERROR] delete: unknown flag: --bogus
+unknown flag: 64
+<TIME> [ERROR] delete: a path cannot be empty
+empty path: 64

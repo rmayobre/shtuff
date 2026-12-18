@@ -1,0 +1,21 @@
+async returns at once
+<TIME> [INFO] Pending...
+<TIME> [ERROR] Failure (exit code 4)
+<TIME> [ERROR] Failure (exit code 6)
+several handles: exit 4
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+default handle $!: exit 0
+<TIME> [INFO] Pending...
+<TIME> [ERROR] Failure (exit code 7)
+await --all: exit 7
+nothing pending: exit 0
+<TIME> [INFO] Pending...
+<TIME> [ERROR] Failure (exit code 9)
+finished job noticed: exit 9, fast: yes
+unknown flag: 64
+bad handle name: 64
+one unknown handle: 64
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+the known one was not awaited: exit 0

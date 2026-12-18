@@ -1,0 +1,3 @@
+/: exit 2
+home: exit 2
+/usr/bin is still there

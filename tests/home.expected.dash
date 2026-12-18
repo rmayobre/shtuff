@@ -1,0 +1,6 @@
+shtuff: cannot find the framework folder: set SHTUFF_HOME to the folder that holds the shtuff file before sourcing it (required in dash and <SHELL>)
+without SHTUFF_HOME: exit 1
+loaded from another folder
+with SHTUFF_HOME: exit 0
+shtuff: SHTUFF_HOME is <TMP>/tmp, but that folder has no lib/logging.sh; set it to the folder that holds the shtuff file
+wrong SHTUFF_HOME: exit 1

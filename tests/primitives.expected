@@ -1,0 +1,9 @@
+local time: <TIME>
+utc time: <TIME>
+utc offset: +0000
+first short sleep: exit 0
+second short sleep: exit 0
+quiet jobs passes the exit code: 7
+  arguments: 1, one arg
+secret without a terminal: hunter2 (exit 0)
+secret at end of input: exit 1

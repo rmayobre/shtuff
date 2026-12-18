@@ -1,0 +1,45 @@
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+success: exit 0
+<TIME> [INFO] Pending...
+<TIME> [ERROR] Failure (exit code 3)
+shown because it failed
+failure: exit 3
+<TIME> [INFO] Building
+<TIME> [INFO] Built
+<TIME> [INFO] Pending...
+<TIME> [ERROR] Build broke
+custom failure: exit 5
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+shown at the end
+<TIME> [INFO] Pending...
+<TIME> [ERROR] Failure (exit code 1)
+display none: exit 1
+--- stdin is closed
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+end of input
+--- user functions run, and get their arguments
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+hello, one two and three
+--- output to its own file is appended
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+first
+second
+--- output goes to the log by default
+<TIME> [INFO] Pending...
+<TIME> [INFO] Success
+1
+--- level filtering of status lines
+<TIME> [ERROR] Failure (exit code 2)
+--- usage errors
+no command: 64
+bad style: 64
+unknown flag: 64
+flag without value: 64
+unknown handle: 64

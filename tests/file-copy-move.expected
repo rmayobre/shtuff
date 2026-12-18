@@ -1,0 +1,114 @@
+--- one file
+<TIME> [INFO] Copying a.txt
+<TIME> [INFO] Copied a.txt
+exit 0
+a
+<TIME> [INFO] Copying a.txt
+<TIME> [INFO] Copied a.txt
+to a new name: 0
+<TIME> [ERROR] copy: backup/a.txt already exists; use --force to overwrite it
+exists: 2
+<TIME> [WARN] copy: overwriting backup/a.txt
+<TIME> [INFO] Copying a.txt
+<TIME> [INFO] Copied a.txt
+force: 0
+changed
+--- several files need an existing folder
+<TIME> [ERROR] copy: backup2 must be an existing folder when there are several files
+missing folder: 1
+<TIME> [INFO] Copying files
+<TIME> [INFO] Copied 2 files
+exit 0
+a.txt
+b.txt
+c.txt
+--- a folder is copied with everything inside, and counted by file
+<TIME> [INFO] Copying src
+<TIME> [INFO] Copied 3 files
+exit 0
+backup/src
+backup/src/link.txt
+backup/src/one.txt
+backup/src/sub
+backup/src/sub/two.txt
+two
+link kept as a link
+<TIME> [INFO] Copying src/
+<TIME> [INFO] Copied 3 files
+trailing slash: 0
+copy-of-src
+copy-of-src/link.txt
+copy-of-src/one.txt
+copy-of-src/sub
+copy-of-src/sub/two.txt
+--- failures do not stop the rest
+no folder: 1
+<TIME> [INFO] Copying files
+<TIME> [INFO] Copied 3 files
+<TIME> [ERROR] Failed to copy 1 of 3 files: missing.txt
+exit 1
+a.txt
+c.txt
+--- move
+<TIME> [INFO] Moving renamed.txt
+<TIME> [INFO] Moved renamed.txt
+exit 0
+renamed.txt is gone
+a
+<TIME> [INFO] Moving files
+<TIME> [INFO] Moved 4 files
+several: 0
+archive
+archive/copy-of-src
+archive/copy-of-src/link.txt
+archive/copy-of-src/one.txt
+archive/copy-of-src/sub
+archive/copy-of-src/sub/two.txt
+archive/moved.txt
+<TIME> [ERROR] move: archive/moved.txt already exists; use --force to overwrite it
+move exists: 2
+<TIME> [WARN] move: overwriting archive/moved.txt
+<TIME> [INFO] Moving b.txt
+<TIME> [INFO] Moved b.txt
+move force: 0
+b
+--- dry run
+<TIME> [INFO] Dry run: would copy c.txt to archive/c.txt
+<TIME> [INFO] Dry run: would copy src to archive/src (3 files)
+copy: 0
+<TIME> [INFO] Dry run: would move c.txt to archive/c.txt
+move: 0
+copy-of-src
+moved.txt
+--- custom messages
+<TIME> [INFO] Saving
+<TIME> [INFO] Saved
+exit 0
+--- usage errors
+<TIME> [ERROR] copy: --to is required
+no --to: 64
+<TIME> [ERROR] copy: name at least one file
+no source: 64
+<TIME> [ERROR] copy: --to needs a value
+--to without value: 64
+<TIME> [ERROR] move: unknown flag: --bogus
+unknown flag: 64
+<TIME> [ERROR] copy: --style must be auto, spinner, bar, or none, not "fancy"
+bad style: 64
+<TIME> [ERROR] copy: not-a-folder/ is not an existing folder
+trailing slash, no folder: 1
+--- move --force merges a folder into an existing one
+<TIME> [ERROR] move: dest/from already exists; use --force to overwrite it
+refused without force: 2
+<TIME> [WARN] move: overwriting dest/from
+<TIME> [INFO] Moving from
+<TIME> [INFO] Moved 2 files
+merge: 0
+dest
+dest/from
+dest/from/keep.txt
+dest/from/same.txt
+dest/from/sub
+dest/from/sub/new.txt
+new
+the source folder is gone

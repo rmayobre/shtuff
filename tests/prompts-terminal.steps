@@ -1,0 +1,47 @@
+# confirm: invalid input asks again, then any letter case works
+expect Continue? [y/n]
+send maybe
+expect Please answer y or n.
+send YES
+expect confirm: 0 answer=yes
+# a bare Enter takes the default
+expect Again? [y/n] (default no)
+send
+expect confirm default: 1 answer=no
+# options: the default is marked with its number
+expect 2) vim
+expect Enter a number (default 2):
+send
+expect options: 0 answer=vim
+expect 2) green
+expect Enter a number:
+send 7
+expect Please enter a number from 1 to 2.
+send
+send 02
+expect options typed: 0 answer=green
+expect Project name?
+send my app
+expect question: 0 answer=my app
+expect API token? (input hidden)
+wait-hidden
+send hunter2
+expect secret: 0 token=hunter2
+expect Enter numbers separated by spaces or commas:
+send 9
+expect Please enter numbers from 1 to 3.
+send 3,1 3
+expect selections: 0
+expect nodejs
+expect unzip
+expect (default 2)
+send
+expect selections default: 0 answer=curl
+expect Cancel me?
+send-raw ^D
+expect cancelled: 2 answer=unset
+expect secret in the log: 0
+expect "Project name?" -> answered
+expect "API token?" -> answered
+expect "Cancel me?" -> cancelled
+exit 0

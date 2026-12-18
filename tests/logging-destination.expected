@@ -1,0 +1,12 @@
+default path: <LOG>
+folder mode: drwx------
+file name: timestamp and process ID
+relative name: <TMP>/work/mylog.txt
+<TIME> [INFO] hello
+missing parents created: <TMP>/work/deep/er/custom.log
+shtuff: cannot use the log file <TMP>/work/blocker/x.log: could not create the folder <TMP>/work/blocker
+unwritable custom file: exit 1
+folder open to others: exit 1
+shtuff: cannot use the log folder <TMP>/work/open/shtuff-<UID>: it must be open only to its owner (mode 700), but its mode is 755
+trailing slash in TMPDIR: handled
+checked in a dry run too: exit 1

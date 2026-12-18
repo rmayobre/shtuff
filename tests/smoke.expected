@@ -1,0 +1,9 @@
+hello from the smoke test
+exit code of false: 1
+time: <TIME>
+working directory: <TMP>/work
+home: <TMP>/home
+log: <LOG>
+pid=<PID>
+flavor: <SHELL>
+input: closed

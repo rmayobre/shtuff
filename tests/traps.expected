@@ -1,0 +1,13 @@
+set INT: exit 0
+INT: echo 'it''s an interrupt'
+TERM (none): [] exit 0
+after the function returned
+EXIT: echo "exit trap ran at script exit"
+HUP ignored: []
+cleared between calls: []
+invalid signal: exit 64
+SIG prefix: exit 64
+get without signal: exit 64
+set without command: exit 64
+end of script
+exit trap ran at script exit
